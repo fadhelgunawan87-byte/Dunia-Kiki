@@ -50,6 +50,12 @@ const audit = page => page.evaluate(() => {
       ok(`${w}x${h} ${name}: nothing overlaps`, overlap.length === 0, overlap.join(', '));
       await page.screenshot({ path: `${OUT}/pt-${w}x${h}-${name.replace(/ /g, '_')}.png` });
     };
+    // a dialog card (found by its heading) keeps >= 12px from every edge of the screen
+    const margin = async (heading, name) => {
+      const r = await page.getByText(heading, { exact: true }).evaluate(e => { const b = e.parentElement.getBoundingClientRect(); return { l: b.left, t: b.top, r: innerWidth - b.right, b: innerHeight - b.bottom }; });
+      const m = Math.round(Math.min(r.l, r.t, r.r, r.b));
+      ok(`${w}x${h} ${name}: card >= 12px from the edges`, m >= 12, `${m}px`);
+    };
     const upright = async () => { if (h > w) await L('Tetap main tegak').click(); }; // landscape sizes work too
     const start = async () => { await page.goto(URL); await upright(); await L('Ayo main').waitFor(); };
     const toGame = async title => {
@@ -63,7 +69,7 @@ const audit = page => page.evaluate(() => {
     await check('hub');
     await L('Favoritku').click(); await page.waitForTimeout(200); await check('favourites'); await L('Kembali').click();
     await L('Cari permainan').click(); await page.waitForTimeout(200); await check('search'); await L('Kembali').click();
-    await L('Pengaturan orang tua').click(); await page.getByText('Untuk orang tua').waitFor(); await check('gate');
+    await L('Pengaturan orang tua').click(); await page.getByText('Untuk orang tua').waitFor(); await check('gate'); await margin('Untuk orang tua', 'gate');
     {
       const word = await page.locator('text=/Tekan dan tahan angka/').innerText();
       const n = ['SATU', 'DUA', 'TIGA', 'EMPAT', 'LIMA', 'ENAM', 'TUJUH', 'DELAPAN', 'SEMBILAN'].findIndex(x => word.includes(` ${x} `)) + 1;
@@ -76,7 +82,7 @@ const audit = page => page.evaluate(() => {
     for (const g of GAMES) {
       await toGame(g);
       await check(g);
-      if (g === 'Dandan Kiki') { await L('Selesai').click(); await page.getByText('Hore!').waitFor(); await check('celebration'); }
+      if (g === 'Dandan Kiki') { await L('Selesai').click(); await page.getByText('Hore!').waitFor(); await check('celebration'); await margin('Hore!', 'celebration'); }
       await page.locator('[aria-label="Kembali ke menu"]').last().click(); await L('Halaman berikutnya').waitFor();
     }
     await page.evaluate(() => localStorage.setItem('timer', JSON.stringify({ endsAt: Date.now() - 1000 })));

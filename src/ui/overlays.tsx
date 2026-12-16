@@ -39,10 +39,17 @@ function Piece({ left, delay, size, c, star }: { left: number; delay: number; si
   );
 }
 
+/** Dialog card that keeps >= 12px from every screen edge: tighter padding on small phones. */
+function useCard() {
+  const { width, height } = useWindowDimensions();
+  const tight = width < 420 || height < 420;
+  return { tight, width, height, card: [styles.card, { padding: tight ? 16 : 24, minWidth: Math.min(360, width - 24) }] };
+}
+
 export function Celebration({ onReplay, onExit }: { onReplay: () => void; onExit: () => void }) {
   const bounce = useBounce(true, 24, 600);
   const still = useReduceMotion();
-  const { height } = useWindowDimensions();
+  const { height, card } = useCard();
   useEffect(() => {
     sfx('success');
     const t = setTimeout(() => say('done'), 700);
@@ -51,9 +58,9 @@ export function Celebration({ onReplay, onExit }: { onReplay: () => void; onExit
   return (
     <View style={[StyleSheet.absoluteFill, styles.dim]} accessibilityViewIsModal>
       {!still && <Confetti />}
-      <View style={[styles.card, shadow.pop]}>
+      <View style={[card, shadow.pop]}>
         <Animated.View style={{ transform: [{ translateY: bounce }] }}>
-          <Kiki size={Math.min(180, height * 0.32)} mood="wow" />
+          <Kiki size={Math.min(180, height * 0.32, height - 240)} mood="wow" />
         </Animated.View>
         <Text style={text('display')}>Hore!</Text>
         <View style={[styles.row, { alignItems: 'center' }]}>
@@ -84,6 +91,8 @@ export function ParentGate({ onPass, onCancel }: { onPass: () => void; onCancel:
   const [holding, setHolding] = useState<number | null>(null);
   const first = useRef<ComponentRef<typeof Pressable>>(null);
   const instruction = useRef<ComponentRef<typeof Text>>(null);
+  const { tight, width, card } = useCard();
+  const gap = tight ? 16 : 24, num = Math.min(104, (width - 24 - (tight ? 32 : 48) - 2 * gap) / 3);
 
   // Focus starts inside the gate, and again after a wrong answer swaps the numbers.
   // Web: keyboard focus on the first number. Phones: TalkBack/VoiceOver reads the instruction first.
@@ -115,12 +124,12 @@ export function ParentGate({ onPass, onCancel }: { onPass: () => void; onCancel:
 
   return (
     <View style={[StyleSheet.absoluteFill, styles.dim]} accessibilityViewIsModal>
-      <View style={[styles.card, shadow.pop, { gap: 16 }]}>
+      <View style={[card, shadow.pop, { gap: tight ? 10 : 16 }]}>
         <Text style={text('lg')}>Untuk orang tua</Text>
         <Text ref={instruction} style={[text('base', color['text-muted']), { textAlign: 'center' }]}>
           Tekan dan tahan angka <Text style={{ color: color.text, fontWeight: '900' }}>{WORDS[target - 1].toUpperCase()}</Text> selama 2 detik.
         </Text>
-        <View style={styles.row}>
+        <View style={[styles.row, { gap }]}>
           {options.map((n, i) => (
             <Pressable
               key={`${round}-${n}`}
@@ -129,7 +138,7 @@ export function ParentGate({ onPass, onCancel }: { onPass: () => void; onCancel:
               accessibilityLabel={`Angka ${n}`}
               onPressIn={() => start(n)}
               onPressOut={stop}
-              style={[styles.num, holding === n && { borderColor: color.accent }]}
+              style={[styles.num, { width: num, height: num }, holding === n && { borderColor: color.accent }]}
             >
               {holding === n && (
                 <Animated.View style={[styles.fill, { width: progress.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]} />
@@ -215,11 +224,11 @@ export function Dot({ on }: { on: boolean }) {
 
 const styles = StyleSheet.create({
   rotate: { backgroundColor: color.bg, alignItems: 'center', justifyContent: 'center', gap: 14, padding: 32, zIndex: 200 },
-  dim: { backgroundColor: 'rgba(43,33,64,.55)', alignItems: 'center', justifyContent: 'center', zIndex: 100 },
+  dim: { backgroundColor: 'rgba(43,33,64,.55)', alignItems: 'center', justifyContent: 'center', padding: 12, zIndex: 100 },
   card: { backgroundColor: color.surface, borderRadius: radius.lg, padding: 24, alignItems: 'center', minWidth: 360 },
   row: { flexDirection: 'row', gap: 24, marginTop: 8 },
   num: {
-    width: 104, height: 104, borderRadius: radius.md, borderWidth: 4, borderColor: color.border, backgroundColor: color.bg,
+    borderRadius: radius.md, borderWidth: 4, borderColor: color.border, backgroundColor: color.bg,
     alignItems: 'center', justifyContent: 'center', overflow: 'hidden',
   },
   fill: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: color['tile-jigsaw'] },
