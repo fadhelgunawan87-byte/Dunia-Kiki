@@ -90,13 +90,16 @@ export function Colouring({ page, onDone }: GameProps & { page: keyof typeof LIN
   const compact = !tall && between / PALETTE.length < 44;
   // each colour's touch area is its whole slot, edge to edge and >= 48px tall; the dot sits in the middle
   const pitch = Math.min(58, tall ? Math.floor((size.w - 32) / 6) : (compact ? size.w - 32 : between) / PALETTE.length);
-  const swatch = clamp(pitch - 6, 28, 50);
+  const swatch = clamp(pitch - 6, 28, compact ? 40 : 50); // compact: keep the palette row 48px tall, the rest is for the canvas
   const slotH = Math.max(48, swatch * 1.2);
   const side = size.h - 108 - slotH; // compact: height for the rail, tray and canvas, from y 84 to above the palette
   const toolSize = tall ? clamp((size.w - 68) / 4, 44, 64) : compact ? clamp((side - 12) / 2, 44, 64) : landTool;
-  const stickSize = tall ? clamp((size.w - 82) / 6, 40, 60) : compact ? clamp((side - 20) / 3, 44, 72) : landStick;
-  const railW = (compact ? toolSize * 2 + 12 : toolSize) + 32, trayW = stickSize * 2 + 42;
-  const stickTop = size.h - 8 - 2 * slotH - 12 - stickSize, toolTop = stickTop - 12 - toolSize; // upright rows
+  // stickers upright and on small landscape phones: the touch area is the whole cell, edge to edge, the card in the middle
+  const cell = tall ? (size.w - 16) / 6 : compact ? (size.h - 104 - slotH) / 3 : landStick;
+  const cellH = tall ? 60 : cell, edge = tall || compact;
+  const stickSize = edge ? Math.min(cell - 8, 64) : landStick;
+  const railW = (compact ? toolSize * 2 + 12 : toolSize) + 32, trayW = cell * 2 + (edge ? 32 : 42);
+  const stickTop = size.h - 8 - 2 * slotH - 12 - cellH, toolTop = stickTop - 12 - toolSize; // upright rows
   const canvasTop = tall ? 160 : 84;
   const availW = tall ? size.w - 44 : size.w - railW - trayW - 16;
   const availH = tall ? toolTop - 24 - canvasTop : compact ? side - 12 : size.h - 84 - swatch - 40;
@@ -194,7 +197,7 @@ export function Colouring({ page, onDone }: GameProps & { page: keyof typeof LIN
             </View>
           </View>
 
-          <View style={tall ? [styles.rowTall, { top: stickTop, gap: 10 }] : [styles.tray, { top: 84, width: stickSize * 2 + 10 }]}>
+          <View style={tall ? [styles.rowTall, { top: stickTop, gap: 0, left: 8, right: 8 }] : [styles.tray, { top: 84, width: cell * 2 + (edge ? 0 : 10) }, edge && { gap: 0 }]}>
             {STICKERS.map(s => (
               <Pressable
                 key={s}
@@ -202,9 +205,11 @@ export function Colouring({ page, onDone }: GameProps & { page: keyof typeof LIN
                 accessibilityLabel={`Stiker ${nameOf(ITEM_NAME, s)}`}
                 aria-selected={sticker === s}
                 onPress={() => { sfx('tap'); setSticker(sticker === s ? null : s); }}
-                style={[styles.sticker, shadow.card, { width: stickSize, height: stickSize }, sticker === s && styles.on]}
+                style={{ width: cell, height: cellH, alignItems: 'center', justifyContent: 'center' }}
               >
-                <Item id={s} size={stickSize * 0.66} />
+                <View style={[styles.sticker, shadow.card, { width: stickSize, height: stickSize }, sticker === s && styles.on]}>
+                  <Item id={s} size={stickSize * 0.66} />
+                </View>
               </Pressable>
             ))}
           </View>

@@ -82,6 +82,13 @@ const audit = page => page.evaluate(() => {
     for (const g of GAMES) {
       await toGame(g);
       await check(g);
+      // what a toddler taps most: dress-up tabs >= 60px, colouring stickers >= 56px (short phones have no room for more)
+      const big = { 'Dandan Kiki': [/^(Topi|Baju|Sepatu|Aksesori)$/, 60, 'tabs'], 'Mewarnai Kiki': [/^Stiker /, 56, 'stickers'] }[g];
+      if (big) {
+        const m = await page.evaluate(re => Math.round(Math.min(...[...document.querySelectorAll('[aria-label]')]
+          .filter(e => new RegExp(re).test(e.getAttribute('aria-label'))).map(e => { const r = e.getBoundingClientRect(); return Math.min(r.width, r.height); }))), big[0].source);
+        ok(`${w}x${h} ${g}: ${big[2]} >= ${big[1]}px`, m >= big[1], `${m}px`);
+      }
       if (g === 'Dandan Kiki') { await L('Selesai').click(); await page.getByText('Hore!').waitFor(); await check('celebration'); await margin('Hore!', 'celebration'); }
       await page.locator('[aria-label="Kembali ke menu"]').last().click(); await L('Halaman berikutnya').waitFor();
     }
