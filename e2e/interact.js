@@ -53,17 +53,21 @@ const ok = (name, pass, info = '') => { results.push(`${pass ? 'PASS' : 'FAIL'} 
       if (known[j] === known[i]) { solved.add(i); solved.add(j); await page.waitForTimeout(600); } else await page.waitForTimeout(1300);
     }
     ok('pairs solved -> celebration', await celebrated());
+    const seen = [];
+    for (let i = 0; i < 6; i++) { await page.keyboard.press('Tab'); seen.push(await page.evaluate(() => document.activeElement?.getAttribute('aria-label') || 'body')); }
+    ok('celebration: Tab stays on its own buttons', seen.every(l => ['Main lagi', 'Kembali ke menu', 'body'].includes(l)), seen.join(' > '));
     await page.screenshot({ path: `${OUT}/i-pairs-done.png` });
   }
 
   // ---- sort: try each item on each bin
   await openGame('Makan Siang');
   {
-    const bins = ['Tempat red', 'Tempat green', 'Tempat orange'];
+    const bins = ['Tempat merah', 'Tempat hijau', 'Tempat oranye'];
+    const names = ['tomat', 'apel', 'brokoli', 'pir', 'wortel', 'jeruk'];
     for (let guard = 0; guard < 30; guard++) {
-      const items = page.locator('[aria-label^="Benda"]');
-      if (!(await items.count())) break;
-      const label = await items.first().getAttribute('aria-label');
+      let label = null;
+      for (const n of names) if (await L(n).count()) { label = n; break; }
+      if (!label) break;
       for (const b of bins) {
         if (!(await L(label).count())) break;
         await drag(await box(label), await box(b));
@@ -104,7 +108,7 @@ const ok = (name, pass, info = '') => { results.push(`${pass ? 'PASS' : 'FAIL'} 
   await openGame('Kiki dan Hujan');
   {
     const kiki = await box('Kiki');
-    for (const it of ['raincoat', 'boots', 'umbrella']) { await drag(await box(it), kiki); }
+    for (const it of ['jas hujan', 'sepatu bot', 'payung']) { await drag(await box(it), kiki); }
     await page.waitForTimeout(800); await page.screenshot({ path: `${OUT}/i-rain-done.png` });
     ok('rain dress-up -> celebration', await celebrated(8000));
   }
@@ -113,10 +117,10 @@ const ok = (name, pass, info = '') => { results.push(`${pass ? 'PASS' : 'FAIL'} 
   await openGame('Dandan Kiki');
   {
     const kiki = await box('Kiki');
-    await drag(await box('crown'), kiki);
-    await L('Baju').click(); await page.waitForTimeout(200); await drag(await box('stripes'), kiki);
-    await L('Sepatu').click(); await page.waitForTimeout(200); await drag(await box('boots'), kiki);
-    await L('Aksesori').click(); await page.waitForTimeout(200); await drag(await box('glasses'), kiki);
+    await drag(await box('mahkota'), kiki);
+    await L('Baju').click(); await page.waitForTimeout(200); await drag(await box('kaus garis'), kiki);
+    await L('Sepatu').click(); await page.waitForTimeout(200); await drag(await box('sepatu bot'), kiki);
+    await L('Aksesori').click(); await page.waitForTimeout(200); await drag(await box('kacamata'), kiki);
     await page.screenshot({ path: `${OUT}/i-dressup.png` });
     await L('Selesai').click();
     ok('dress-up done -> celebration', await celebrated(4000));
@@ -131,8 +135,8 @@ const ok = (name, pass, info = '') => { results.push(`${pass ? 'PASS' : 'FAIL'} 
     await page.mouse.move(P(0.3, 0.3).x, P(0.3, 0.3).y); await page.mouse.down();
     for (let k = 0; k <= 20; k++) await page.mouse.move(P(0.3 + 0.4 * k / 20, 0.3 + 0.1 * Math.sin(k)).x, P(0.3 + 0.4 * k / 20, 0.3 + 0.1 * Math.sin(k)).y);
     await page.mouse.up();
-    await L('Warna #1d7bd8').click(); await L('Krayon').click(); await drag(P(0.2, 0.8), P(0.8, 0.8));
-    await L('Stiker s_star').click(); await page.mouse.click(P(0.85, 0.2).x, P(0.85, 0.2).y);
+    await L('Warna biru').click(); await L('Krayon').click(); await drag(P(0.2, 0.8), P(0.8, 0.8));
+    await L('Stiker bintang').click(); await page.mouse.click(P(0.85, 0.2).x, P(0.85, 0.2).y);
     const paths = await page.locator('[aria-label="Kanvas mewarnai"] path').count();
     await page.screenshot({ path: `${OUT}/i-colouring.png` });
     await L('Urungkan').click(); await page.waitForTimeout(200);
@@ -145,31 +149,70 @@ const ok = (name, pass, info = '') => { results.push(`${pass ? 'PASS' : 'FAIL'} 
     ok('clear then undo restores', cleared < restored && restored === paths2, `${cleared} -> ${restored}`);
   }
 
-  // ---- favourites + empty state
+  // ---- colour quiz works without sound: Kiki's balloon shows the colour asked for
+  await openGame('Tebak Warna');
+  {
+    const balloon = page.locator('[aria-label^="Kiki memegang balon "]').first();
+    await balloon.waitFor();
+    const colour = (await balloon.getAttribute('aria-label')).replace('Kiki memegang balon ', '');
+    await L(`Warna ${colour}`).click(); await page.waitForTimeout(1700);
+    ok('colour quiz: balloon names an option and picking it scores', (await L('1 dari 6').count()) > 0, colour);
+    await page.screenshot({ path: `${OUT}/i-colours.png` });
+  }
+
+  // ---- keyboard stays inside overlays
+  const tabNames = async (n = 8) => {
+    const seen = [];
+    for (let i = 0; i < n; i++) { await page.keyboard.press('Tab'); seen.push(await page.evaluate(() => document.activeElement?.getAttribute('aria-label') || 'body')); }
+    return seen;
+  };
+  ok('html lang is id', (await page.evaluate(() => document.documentElement.lang)) === 'id');
+
+  async function openSettings() {
+    await L('Pengaturan orang tua').click();
+    await page.getByText('Untuk orang tua').waitFor();
+    const word = await page.locator('text=/Tekan dan tahan angka/').innerText();
+    const words = ['SATU', 'DUA', 'TIGA', 'EMPAT', 'LIMA', 'ENAM', 'TUJUH', 'DELAPAN', 'SEMBILAN'];
+    const n = words.findIndex(w => word.includes(` ${w} `)) + 1;
+    const at = await box(`Angka ${n}`);
+    await page.mouse.move(at.x, at.y); await page.mouse.down(); await page.waitForTimeout(2300); await page.mouse.up();
+    await page.waitForTimeout(400);
+    return at;
+  }
+
+  // ---- favourites: empty state, then parents pick them in Settings
   await page.goto(URL); await L('Ayo main').click(); await L('Favoritku').waitFor();
+  ok('hub tiles have no favourite toggle', (await page.locator('[aria-label$=" favorit"]').count()) === 0);
   await L('Favoritku').click(); await page.waitForTimeout(300);
   ok('favourites empty state', await page.getByText('Belum ada favorit.').count() > 0);
   await page.screenshot({ path: `${OUT}/i-fav-empty.png` });
-  await L('Kembali').click(); await L('Jadikan Gelembung favorit').click(); await L('Jadikan Puzzle Taman favorit').click();
-  await L('Favoritku').click(); await page.waitForTimeout(300);
-  ok('favourites shows 2', (await page.locator('[aria-label^="Hapus "][aria-label$=" dari favorit"]').count()) === 2);
-  await page.screenshot({ path: `${OUT}/i-fav.png` });
-  await page.reload(); await L('Ayo main').click(); await L('Favoritku').click(); await page.waitForTimeout(300);
-  ok('favourites persist after reload', (await page.locator('[aria-label$=" dari favorit"]').count()) === 2);
+  await L('Kembali').click();
 
-  // ---- parent gate: wrong tap does nothing, right hold opens settings
-  await L('Kembali').click(); await L('Pengaturan orang tua').click();
+  // ---- parent gate: focus stays in it, a quick tap does nothing, a hold opens settings
+  await L('Pengaturan orang tua').click();
   await page.getByText('Untuk orang tua').waitFor();
   await page.screenshot({ path: `${OUT}/i-gate.png` });
-  await L('Angka 1').count(); // may not exist
-  const word = await page.locator('text=/Tekan dan tahan angka/').innerText();
-  const words = ['SATU', 'DUA', 'TIGA', 'EMPAT', 'LIMA', 'ENAM', 'TUJUH', 'DELAPAN', 'SEMBILAN'];
-  const n = words.findIndex(w => word.includes(` ${w} `)) + 1;
-  const quick = await box(`Angka ${n}`); await page.mouse.click(quick.x, quick.y); await page.waitForTimeout(300);
-  ok('gate: a quick tap does not open', await page.getByText('Untuk orang tua').count() > 0);
-  await page.mouse.move(quick.x, quick.y); await page.mouse.down(); await page.waitForTimeout(2300); await page.mouse.up();
-  await page.waitForTimeout(400);
+  const gateTabs = await tabNames();
+  ok('gate: Tab stays inside the gate', gateTabs.every(l => /^Angka |^Batal$|^body$/.test(l)), gateTabs.join(' > '));
+  {
+    const word = await page.locator('text=/Tekan dan tahan angka/').innerText();
+    const words = ['SATU', 'DUA', 'TIGA', 'EMPAT', 'LIMA', 'ENAM', 'TUJUH', 'DELAPAN', 'SEMBILAN'];
+    const n = words.findIndex(w => word.includes(` ${w} `)) + 1;
+    const quick = await box(`Angka ${n}`); await page.mouse.click(quick.x, quick.y); await page.waitForTimeout(300);
+    ok('gate: a quick tap does not open', await page.getByText('Untuk orang tua').count() > 0);
+    await L('Batal').click(); await page.waitForTimeout(300);
+  }
+  await openSettings();
   ok('gate: hold opens settings', await page.getByText('Batas waktu main').count() > 0);
+  await L('Jadikan Gelembung favorit').click(); await L('Jadikan Puzzle Taman favorit').click();
+  ok('settings: two favourites on', (await page.locator('[aria-label^="Hapus "][aria-label$=" dari favorit"]').count()) === 2);
+  await L('Kembali').click(); await L('Favoritku').click(); await page.waitForTimeout(300);
+  ok('favourites shows 2', (await L('Gelembung').count()) + (await L('Puzzle Taman').count()) === 2);
+  await page.screenshot({ path: `${OUT}/i-fav.png` });
+  await page.reload(); await L('Ayo main').click(); await L('Favoritku').click(); await page.waitForTimeout(300);
+  ok('favourites persist after reload', (await L('Gelembung').count()) + (await L('Puzzle Taman').count()) === 2);
+  await L('Kembali').click();
+  await openSettings();
   await L('5 menit').click(); await page.waitForTimeout(300);
   await page.screenshot({ path: `${OUT}/i-settings.png` });
   ok('timer started', await page.getByText(/terkunci dalam 4:5\d|terkunci dalam 5:00/).count() > 0);
@@ -179,6 +222,8 @@ const ok = (name, pass, info = '') => { results.push(`${pass ? 'PASS' : 'FAIL'} 
   await page.reload(); await page.waitForTimeout(1500);
   ok('locked after reload', await page.getByText('Waktunya istirahat!').count() > 0);
   await page.screenshot({ path: `${OUT}/i-timeup.png` });
+  const lockTabs = await tabNames();
+  ok('lock: Tab reaches only the unlock button', lockTabs.every(l => l === 'Buka (orang tua)' || l === 'body'), lockTabs.join(' > '));
 
   // ---- phone size
   const phone = await browser.newPage({ viewport: { width: 844, height: 390 } });
@@ -189,6 +234,8 @@ const ok = (name, pass, info = '') => { results.push(`${pass ? 'PASS' : 'FAIL'} 
   await PL('Mewarnai Kiki').click(); await phone.waitForTimeout(900); await phone.screenshot({ path: `${OUT}/p-colouring.png` });
   await PL('Kembali ke menu').click(); await PL('Halaman berikutnya').click(); await phone.waitForTimeout(300);
   await PL('Dandan Kiki').click(); await phone.waitForTimeout(900); await phone.screenshot({ path: `${OUT}/p-dressup.png` });
+  await PL('Kembali ke menu').click(); await PL('Halaman berikutnya').click(); await phone.waitForTimeout(300);
+  await PL('Tebak Warna').click(); await phone.waitForTimeout(1200); await phone.screenshot({ path: `${OUT}/p-colours.png` });
 
   console.log(results.join('\n'));
   console.log('page errors:', errors.length, errors.slice(0, 5).join(' | '));

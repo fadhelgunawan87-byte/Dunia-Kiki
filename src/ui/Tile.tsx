@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 import { Activity, MECHANICS } from '../activities';
 import { KikiG } from '../art/Kiki';
@@ -92,51 +91,34 @@ export function ActivityArt({ a }: { a: Activity }) {
   );
 }
 
-export function ActivityTile({
-  a, width, fav, onOpen, onFav,
-}: { a: Activity; width: number; fav: boolean; onOpen: () => void; onFav: () => void }) {
-  const pop = useState(() => new Animated.Value(1))[0];
-  const tile = color[MECHANICS[a.mechanic].tile as keyof typeof color];
-  const toggle = () => {
-    sfx(fav ? 'tap' : 'star');
-    Animated.sequence([
-      Animated.timing(pop, { toValue: 1.4, duration: 120, useNativeDriver: false }),
-      Animated.spring(pop, { toValue: 1, useNativeDriver: false }),
-    ]).start();
-    onFav();
-  };
+/** Favourite heart, filled when on. */
+export function Heart({ on, size = 34 }: { on: boolean; size?: number }) {
   return (
-    <View style={{ width }}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={a.title}
-        onPress={() => { sfx('tap'); onOpen(); }}
-        style={({ pressed }) => [styles.tile, shadow.card, { backgroundColor: tile, height: width * 0.78 }, pressed && { transform: [{ scale: 0.95 }] }]}
-      >
-        <View style={styles.art}><ActivityArt a={a} /></View>
-        <Text numberOfLines={1} style={[text('sm'), styles.label]}>{a.title}</Text>
-      </Pressable>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={fav ? `Hapus ${a.title} dari favorit` : `Jadikan ${a.title} favorit`}
-        accessibilityState={{ selected: fav }}
-        onPress={toggle}
-        hitSlop={12}
-        style={styles.heart}
-      >
-        <Animated.View style={{ transform: [{ scale: pop }] }}>
-          <Svg width={34} height={34} viewBox="0 0 24 24">
-            <Path
-              d="M12 20 C5 15 3 11 4.5 8 C6 5 10 5 12 8 C14 5 18 5 19.5 8 C21 11 19 15 12 20 Z"
-              fill={fav ? color['heart-on'] : '#fff'}
-              stroke={fav ? color['heart-on'] : color['heart-off']}
-              strokeWidth={2.2}
-              strokeLinejoin="round"
-            />
-          </Svg>
-        </Animated.View>
-      </Pressable>
-    </View>
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path
+        d="M12 20 C5 15 3 11 4.5 8 C6 5 10 5 12 8 C14 5 18 5 19.5 8 C21 11 19 15 12 20 Z"
+        fill={on ? color['heart-on'] : '#fff'}
+        stroke={on ? color['heart-on'] : color['heart-off']}
+        strokeWidth={2.2}
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
+/** A game on the hub. No favourite toggle here: a toddler tapping a corner would flip it, so parents pick favourites in Settings. */
+export function ActivityTile({ a, width, onOpen }: { a: Activity; width: number; onOpen: () => void }) {
+  const tile = color[MECHANICS[a.mechanic].tile as keyof typeof color];
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={a.title}
+      onPress={() => { sfx('tap'); onOpen(); }}
+      style={({ pressed }) => [styles.tile, shadow.card, { width, backgroundColor: tile, height: width * 0.78 }, pressed && { transform: [{ scale: 0.95 }] }]}
+    >
+      <View style={styles.art}><ActivityArt a={a} /></View>
+      <Text numberOfLines={1} style={[text('sm'), styles.label]}>{a.title}</Text>
+    </Pressable>
   );
 }
 
@@ -144,8 +126,4 @@ const styles = StyleSheet.create({
   tile: { borderRadius: radius.md, padding: 8, borderWidth: 3, borderColor: '#fff' },
   art: { flex: 1, borderRadius: radius.sm, overflow: 'hidden' },
   label: { textAlign: 'center', marginTop: 4 },
-  heart: {
-    position: 'absolute', top: -10, right: -10, width: 52, height: 52, borderRadius: 26, backgroundColor: color.surface,
-    alignItems: 'center', justifyContent: 'center', ...shadow.card,
-  },
 });

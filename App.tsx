@@ -8,6 +8,7 @@ import { StoreProvider, useStore } from './src/store';
 import { color } from './src/theme';
 import { FavouritesScreen, HubScreen, SearchScreen, SettingsScreen, TitleScreen } from './src/screens/menus';
 import { PlayScreen } from './src/screens/Play';
+import { Behind } from './src/ui/kit';
 import { ParentGate, TimeUp } from './src/ui/overlays';
 
 type Route =
@@ -101,7 +102,7 @@ function Root() {
 
   return (
     <View style={styles.root}>
-      {screen}
+      {!locked && <Behind hidden={!!gate}>{screen}</Behind>}
       {locked && !gate && <TimeUp onUnlock={() => setGate('unlock')} />}
       {gate && (
         <ParentGate

@@ -6,6 +6,7 @@ import { ClothingIcon, Item } from '../art/items';
 import { praise, say, sfx } from '../sound';
 import { color, radius, shadow } from '../theme';
 import { Draggable, IconButton, useLayout } from '../ui/kit';
+import { CLOTHES_NAME, nameOf } from '../names';
 import type { GameProps } from '../screens/Play';
 
 // S16: drag clothes onto Kiki. "rain": raincoat, boots and umbrella make the rain stop.
@@ -111,7 +112,7 @@ export function DressUp({ variant, onDone }: GameProps & { variant: 'play' | 'ra
             return (
               <Draggable
                 key={`${tab}-${p.kind}`}
-                label={p.kind}
+                label={nameOf(CLOTHES_NAME, p.kind)}
                 x={x}
                 y={y}
                 size={itemSize}

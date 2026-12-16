@@ -10,7 +10,7 @@ import { useStore } from '../store';
 import { color, radius, shadow, text } from '../theme';
 import { Banner, IconButton, useBounce, useLayout } from '../ui/kit';
 import { Dot } from '../ui/overlays';
-import { ActivityArt, ActivityTile } from '../ui/Tile';
+import { ActivityArt, ActivityTile, Heart } from '../ui/Tile';
 
 const PAGE = 6;
 
@@ -53,7 +53,6 @@ export function TitleScreen({ onPlay }: { onPlay: () => void }) {
 // ---------- shared grid ----------
 
 function Grid({ list, page, onOpen }: { list: readonly Activity[]; page: number; onOpen: (a: Activity) => void }) {
-  const { favourites, toggleFavourite } = useStore();
   const [size, onLayout] = useLayout();
   const gap = 24;
   const tileW = Math.max(80, Math.min((size.w - gap * 2) / 3, ((size.h - gap) / 2 - 30) / 0.78));
@@ -63,7 +62,7 @@ function Grid({ list, page, onOpen }: { list: readonly Activity[]; page: number;
       {size.w > 0 && (
         <View style={[styles.grid, { width: tileW * 3 + gap * 2, gap }]}>
           {items.map(a => (
-            <ActivityTile key={a.id} a={a} width={tileW} fav={favourites.includes(a.id)} onOpen={() => onOpen(a)} onFav={() => toggleFavourite(a.id)} />
+            <ActivityTile key={a.id} a={a} width={tileW} onOpen={() => onOpen(a)} />
           ))}
         </View>
       )}
@@ -137,7 +136,7 @@ export function FavouritesScreen({ onOpen, onBack }: { onOpen: (a: Activity) => 
         <View style={styles.empty}>
           <Kiki size={180} mood="sad" />
           <Text style={[text('lg'), styles.center]}>Belum ada favorit.</Text>
-          <Text style={[text('base', color['text-muted']), styles.center]}>Ketuk hati di kartu permainan untuk menyimpannya di sini.</Text>
+          <Text style={[text('base', color['text-muted']), styles.center]}>Orang tua bisa memilih favorit di Pengaturan.</Text>
         </View>
       )}
     </View>
@@ -183,6 +182,35 @@ export function SearchScreen({ onOpen, onBack }: { onOpen: (a: Activity) => void
 // ---------- S05 ----------
 
 const TIMER_OPTIONS: (number | null)[] = [null, 5, 10, 15, 20, 30];
+
+/** Parents choose the favourites; children only open them. */
+function FavouritePicker() {
+  const { favourites, toggleFavourite } = useStore();
+  return (
+    <View style={[styles.panel, styles.wide, shadow.card]}>
+      <Text style={text('lg')}>Favorit</Text>
+      <Text style={text('sm', color['text-muted'])}>Permainan yang dipilih muncul di Favoritku (tombol hati di menu).</Text>
+      <View style={styles.wrap}>
+        {ACTIVITIES.map(a => {
+          const on = favourites.includes(a.id);
+          return (
+            <Pressable
+              key={a.id}
+              accessibilityRole="button"
+              accessibilityLabel={on ? `Hapus ${a.title} dari favorit` : `Jadikan ${a.title} favorit`}
+              accessibilityState={{ selected: on }}
+              onPress={() => { sfx(on ? 'tap' : 'star'); toggleFavourite(a.id); }}
+              style={[styles.opt, styles.favOpt, on && { borderColor: color['heart-on'] }]}
+            >
+              <Heart on={on} size={24} />
+              <Text style={text('base')}>{a.title}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
 
 export function SettingsScreen({ onBack }: { onBack: () => void }) {
   const { settings, setSettings, timerEndsAt, startTimer } = useStore();
@@ -237,6 +265,7 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
           {row('Musik', 'music')}
           {row('Suara narator', 'voice')}
         </View>
+        <FavouritePicker />
         <View style={[styles.panel, shadow.card]}>
           <Text style={text('lg')}>Tentang</Text>
           <Text style={text('sm', color['text-muted'])}>
@@ -282,5 +311,7 @@ const styles = StyleSheet.create({
   panel: { backgroundColor: color.surface, borderRadius: radius.md, padding: 20, gap: 12, width: 400, maxWidth: '100%' },
   setRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 56 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  wide: { width: 816 },
+  favOpt: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 12 },
   opt: { paddingHorizontal: 16, minHeight: 56, justifyContent: 'center', borderRadius: radius.pill, borderWidth: 3, borderColor: color.border, backgroundColor: color.bg },
 });

@@ -1,5 +1,5 @@
-import { ReactNode, useEffect, useRef, useState } from 'react';
-import { Animated, LayoutChangeEvent, PanResponder, Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
+import { ComponentRef, ReactNode, useEffect, useRef, useState } from 'react';
+import { Animated, LayoutChangeEvent, PanResponder, Platform, Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { sfx } from '../sound';
 import { color, radius, shadow, text, touch } from '../theme';
@@ -95,6 +95,29 @@ export function Banner({ label }: { label: string }) {
 }
 
 // ---------- layout ----------
+
+/**
+ * Content that an overlay covers. While `hidden`, screen readers skip it and, on web, `inert`
+ * takes it out of keyboard focus, so Tab cannot reach buttons behind a modal.
+ */
+export function Behind({ hidden, children }: { hidden: boolean; children: ReactNode }) {
+  const ref = useRef<ComponentRef<typeof View>>(null);
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const el = ref.current as unknown as { inert?: boolean } | null; // a DOM node on web
+    if (el) el.inert = hidden;
+  }, [hidden]);
+  return (
+    <View
+      ref={ref}
+      style={{ flex: 1 }}
+      importantForAccessibility={hidden ? 'no-hide-descendants' : 'auto'}
+      accessibilityElementsHidden={hidden}
+    >
+      {children}
+    </View>
+  );
+}
 
 /** Size of a view, for games that place everything in their own coordinates. */
 export function useLayout() {

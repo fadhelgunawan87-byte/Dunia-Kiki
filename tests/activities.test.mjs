@@ -23,3 +23,13 @@ test('pairs sets have enough items and every mechanic is used', () => {
   const used = new Set(ACTIVITIES.map(a => a.mechanic));
   assert.deepEqual([...used].sort(), Object.keys(MECHANICS).sort());
 });
+
+test('every item and bin used by an activity has an Indonesian name', async () => {
+  const { ITEM_NAME, BIN_NAME } = await import('../src/names.ts');
+  for (const a of ACTIVITIES) {
+    const c = a.content;
+    const items = c.kind === 'pairs' ? c.set : c.kind === 'sort' ? c.items : [];
+    for (const it of items) assert.ok(ITEM_NAME[it], `${a.id}: no name for item ${it}`);
+    if (c.kind === 'sort') for (const b of c.bins) assert.ok(BIN_NAME[b.id], `${a.id}: no name for bin ${b.id}`);
+  }
+});

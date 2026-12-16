@@ -7,6 +7,7 @@ import { saveArt } from '../saveArt';
 import { say, sfx } from '../sound';
 import { color, radius, shadow } from '../theme';
 import { IconButton, useLayout } from '../ui/kit';
+import { ITEM_NAME, nameOf, PAINT_NAME } from '../names';
 import type { GameProps } from '../screens/Play';
 
 // S12: colour under the line art with brush, marker, crayon or eraser; stamp stickers; undo, clear, save.
@@ -183,7 +184,7 @@ export function Colouring({ page, onDone }: GameProps & { page: keyof typeof LIN
               <Pressable
                 key={s}
                 accessibilityRole="button"
-                accessibilityLabel={`Stiker ${s}`}
+                accessibilityLabel={`Stiker ${nameOf(ITEM_NAME, s)}`}
                 accessibilityState={{ selected: sticker === s }}
                 onPress={() => { sfx('tap'); setSticker(sticker === s ? null : s); }}
                 style={[styles.sticker, shadow.card, { width: stickSize, height: stickSize }, sticker === s && styles.on]}
@@ -198,7 +199,7 @@ export function Colouring({ page, onDone }: GameProps & { page: keyof typeof LIN
               <Pressable
                 key={p}
                 accessibilityRole="button"
-                accessibilityLabel={`Warna ${p}`}
+                accessibilityLabel={`Warna ${nameOf(PAINT_NAME, p)}`}
                 accessibilityState={{ selected: c === p }}
                 onPress={() => { sfx('tap'); setC(p); setSticker(null); if (tool === 'eraser') setTool('brush'); }}
                 hitSlop={4}

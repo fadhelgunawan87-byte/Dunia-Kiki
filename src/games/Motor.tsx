@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
-import Svg, { Circle, Path, Rect } from 'react-native-svg';
+import Svg, { Circle, Ellipse, Path, Rect } from 'react-native-svg';
 import { Kiki, starPath } from '../art/Kiki';
 import { Item, PAINT, PaintKey } from '../art/items';
 import { ropeAtFeet, ropePhase, shuffle } from '../logic';
 import { praise, say, sfx } from '../sound';
 import { color } from '../theme';
-import { useLayout, useWobble } from '../ui/kit';
+import { useBounce, useLayout, useWobble } from '../ui/kit';
+import { COLOUR_NAME } from '../names';
 import type { GameProps } from '../screens/Play';
 
 /** Progress as stars along the top. */
@@ -200,6 +201,18 @@ export function JumpRope({ goal, onDone }: GameProps & { goal: number }) {
 
 const COLOURS: PaintKey[] = ['red', 'yellow', 'green', 'blue', 'purple', 'orange'];
 
+/** The colour asked for, as a balloon Kiki holds: the game still works with the narrator off. */
+function Balloon({ c, size }: { c: string; size: number }) {
+  return (
+    <Svg width={size} height={size * 1.6} viewBox="0 0 60 96">
+      <Path d="M30 63 Q24 74 32 84 Q37 91 30 96" fill="none" stroke="#655877" strokeWidth={1.5} />
+      <Path d="M26.5 63 L33.5 63 L30 57 Z" fill={c} />
+      <Ellipse cx={30} cy={30} rx={25} ry={29} fill={c} stroke="rgba(43,33,64,.25)" strokeWidth={1.5} />
+      <Ellipse cx={21} cy={19} rx={5} ry={8} fill="#fff" opacity={0.45} />
+    </Svg>
+  );
+}
+
 export function Colours({ rounds, onDone }: GameProps & { rounds: number }) {
   const [round, setRound] = useState(0);
   const [locked, setLocked] = useState(false);
@@ -209,6 +222,10 @@ export function Colours({ rounds, onDone }: GameProps & { rounds: number }) {
   }, [rounds]);
   const wob = [useWobble(), useWobble(), useWobble()];
   const cur = plan[Math.min(round, plan.length - 1)];
+  const [size, onLayout] = useLayout();
+  const float = useBounce(true, 6, 1600);
+  const kiki = Math.max(90, Math.min(200, size.h * 0.3));
+  const blob = Math.max(90, Math.min(190, size.h * 0.42, (size.w - kiki - 160) / 3 - 30));
 
   useEffect(() => {
     if (round >= rounds) { onDone(); return; }
@@ -231,20 +248,30 @@ export function Colours({ rounds, onDone }: GameProps & { rounds: number }) {
   };
 
   return (
-    <View style={[styles.fill, styles.center, { backgroundColor: '#fff4e0' }]}>
+    <View style={[styles.fill, styles.center, { backgroundColor: '#fff4e0' }]} onLayout={onLayout}>
       <Stars n={round} total={rounds} />
-      <View style={{ flexDirection: 'row', gap: 40 }}>
+      {size.w > 0 && <View style={{ flexDirection: 'row', gap: 30, paddingLeft: kiki + 40 }}>
         {cur.options.map((c, k) => (
           <Animated.View key={`${round}-${c}`} style={{ transform: [{ rotate: wob[k][0] }] }}>
-            <Pressable accessibilityRole="button" accessibilityLabel={`Warna ${c}`} onPress={() => pick(c, k)} style={({ pressed }) => pressed && { transform: [{ scale: 0.92 }] }}>
-              <Item id={`blob_${c}`} size={190} />
+            <Pressable accessibilityRole="button" accessibilityLabel={`Warna ${COLOUR_NAME[c]}`} onPress={() => pick(c, k)} style={({ pressed }) => pressed && { transform: [{ scale: 0.92 }] }}>
+              <Item id={`blob_${c}`} size={blob} />
             </Pressable>
           </Animated.View>
         ))}
-      </View>
-      <View style={{ position: 'absolute', bottom: 10, left: 24 }} pointerEvents="none">
-        <Kiki size={140} mood="wow" />
-      </View>
+      </View>}
+      {size.w > 0 && (
+        <View
+          style={{ position: 'absolute', bottom: 10, left: 24, alignItems: 'center' }}
+          pointerEvents="none"
+          accessible
+          accessibilityLabel={`Kiki memegang balon ${COLOUR_NAME[cur.target]}`}
+        >
+          <Animated.View key={round} style={{ transform: [{ translateY: float }], marginBottom: -kiki * 0.42, marginLeft: kiki * 0.7 }}>
+            <Balloon c={PAINT[cur.target]} size={kiki * 0.75} />
+          </Animated.View>
+          <Kiki size={kiki} mood="wow" />
+        </View>
+      )}
       <View style={{ position: 'absolute', bottom: 0, right: 0, opacity: 0.35 }} pointerEvents="none">
         <Svg width={260} height={130} viewBox="0 0 100 50">
           {Object.values(PAINT).map((p, i) => <Path key={p} d={`M${6 + i * 6} 50 A${44 - i * 6} ${44 - i * 6} 0 0 1 ${94 - i * 6} 50`} fill="none" stroke={p} strokeWidth={6} />)}

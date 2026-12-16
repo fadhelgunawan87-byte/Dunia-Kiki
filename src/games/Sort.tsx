@@ -7,6 +7,7 @@ import { findDrop, shuffle } from '../logic';
 import { praise, say } from '../sound';
 import { color } from '../theme';
 import { Draggable, useLayout, useWobble } from '../ui/kit';
+import { BIN_NAME, ITEM_NAME, nameOf } from '../names';
 import type { GameProps } from '../screens/Play';
 
 // S13: drag each thing to the bin that takes it. Wrong bin: wobble, spring back, "coba lagi".
@@ -37,7 +38,7 @@ function BinArt({ bin, size }: { bin: Bin; size: number }) {
 
 function BinView({ bin, x, y, size, wobble }: { bin: Bin; x: number; y: number; size: number; wobble: Animated.AnimatedInterpolation<string> }) {
   return (
-    <Animated.View accessibilityLabel={`Tempat ${bin.id}`} style={{ position: 'absolute', left: x - size / 2, top: y - size / 2, transform: [{ rotate: wobble }] }}>
+    <Animated.View accessibilityLabel={`Tempat ${nameOf(BIN_NAME, bin.id)}`} style={{ position: 'absolute', left: x - size / 2, top: y - size / 2, transform: [{ rotate: wobble }] }}>
       <BinArt bin={bin} size={size} />
     </Animated.View>
   );
@@ -85,7 +86,7 @@ export function Sort({ bins, items, onDone }: GameProps & { bins: readonly Bin[]
             return (
               <Draggable
                 key={`d${i}`}
-                label={`Benda ${k + 1}`}
+                label={nameOf(ITEM_NAME, id)}
                 x={x}
                 y={y}
                 size={itemSize}

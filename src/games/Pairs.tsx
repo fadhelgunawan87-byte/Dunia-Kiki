@@ -7,6 +7,7 @@ import { dealPairs, gridFor } from '../logic';
 import { praise, sfx } from '../sound';
 import { color, radius, shadow } from '../theme';
 import { useLayout } from '../ui/kit';
+import { ITEM_NAME, nameOf } from '../names';
 import type { GameProps } from '../screens/Play';
 
 // S10: flip two cards, keep them open when they match. No timer, no fail.
@@ -85,7 +86,7 @@ function Card({ id, w, h, up, done, onPress }: { id: ItemId; w: number; h: numbe
   }, [done, bump]);
   const scaleX = turn.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 0, 1] });
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={face ? `Kartu ${id}` : 'Kartu tertutup'} onPress={onPress}>
+    <Pressable accessibilityRole="button" accessibilityLabel={face ? `Kartu ${nameOf(ITEM_NAME, id)}` : 'Kartu tertutup'} onPress={onPress}>
       <Animated.View style={[styles.card, shadow.card, { width: w, height: h, transform: [{ scaleX }, { scale: bump }] }, face ? styles.face : styles.back, done && styles.done]}>
         {face ? (
           <Item id={id} size={w * 0.8} />
