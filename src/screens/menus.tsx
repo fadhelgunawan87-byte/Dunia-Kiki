@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Animated, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Animated, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import Svg from 'react-native-svg';
 import { ACTIVITIES, Activity, MECHANICS, Mechanic } from '../activities';
 import { Kiki } from '../art/Kiki';
@@ -234,6 +234,8 @@ function FavouritePicker() {
   );
 }
 
+const PRIVACY_URL = 'https://fadhelgunawan87-byte.github.io/Dunia-Kiki/privasi.html';
+
 export function SettingsScreen({ onBack }: { onBack: () => void }) {
   const { settings, setSettings, timerEndsAt, startTimer } = useStore();
   const left = useTimeLeft(timerEndsAt);
@@ -294,6 +296,10 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
           <Text style={text('sm', color['text-muted'])}>
             Dunia Kiki: 24 permainan untuk anak 2 tahun ke atas. Tanpa iklan, tanpa internet, tanpa pelacakan. Semua data hanya disimpan di perangkat ini.
           </Text>
+          {/* parents only: Settings is behind the parental gate; opens in the browser */}
+          <Pressable accessibilityRole="link" accessibilityLabel="Kebijakan privasi" onPress={() => Linking.openURL(PRIVACY_URL)} style={styles.link}>
+            <Text style={[text('base', color.accent), { textDecorationLine: 'underline' }]}>Kebijakan privasi</Text>
+          </Pressable>
         </View>
       </ScrollView>
     </View>
@@ -333,6 +339,7 @@ const styles = StyleSheet.create({
   timerPill: { backgroundColor: color.surface, borderRadius: radius.pill, paddingHorizontal: 16, paddingVertical: 8 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.pill, borderWidth: 4 },
   settings: { padding: 24, gap: 16, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' },
+  link: { minHeight: 48, justifyContent: 'center', alignSelf: 'flex-start' },
   panel: { backgroundColor: color.surface, borderRadius: radius.md, padding: 20, gap: 12, width: 400, maxWidth: '100%' },
   setRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 56 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },

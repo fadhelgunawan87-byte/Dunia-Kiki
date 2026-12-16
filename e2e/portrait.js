@@ -77,6 +77,13 @@ const audit = page => page.evaluate(() => {
       await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.waitForTimeout(2300); await page.mouse.up();
       await page.getByText('Batas waktu main').waitFor();
       await check('settings');
+      { // privacy policy link: a real touch target that opens the policy
+        const b = await L('Kebijakan privasi').boundingBox();
+        await page.context().route('https://fadhelgunawan87-byte.github.io/**', r => r.fulfill({ contentType: 'text/html', body: 'privasi' })); // no network needed
+        const [tab] = await Promise.all([page.waitForEvent('popup'), L('Kebijakan privasi').click()]);
+        ok(`${w}x${h} settings: privacy policy link opens the policy`, b.height >= 48 && tab.url().endsWith('/Dunia-Kiki/privasi.html'), `${Math.round(b.height)}px ${tab.url()}`);
+        await tab.close();
+      }
       await L('Kembali').click(); await L('Halaman berikutnya').waitFor();
     }
     for (const g of GAMES) {
