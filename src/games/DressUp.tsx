@@ -63,7 +63,7 @@ export function DressUp({ variant, onDone }: GameProps & { variant: 'play' | 'ra
   const tall = size.h > size.w;
   const tray: Piece[] = rain ? RAIN.filter(p => (outfit as Record<string, string | undefined>)[p.slot] !== p.kind) : WARDROBE[tab].map(kind => ({ slot: tab, kind }));
   const itemSize = tall ? Math.min(110, (size.w - 32) / (rain ? 3 : tray.length) - 12) : Math.min(110, size.h * 0.2);
-  const tabSize = tall ? Math.max(44, Math.min(64, (size.w - 158) / 4)) : Math.max(48, Math.min(76, (size.h - 110) / 4 - 14));
+  const tabSize = tall ? Math.max(44, Math.min(64, (size.w - 158) / 4)) : Math.max(44, Math.min(76, (size.h - 142) / 4)); // 4 tabs + 3 gaps of 12 between y 90 and 16 from the bottom
   // upright: tabs across the top, clothes in a row at the bottom, Kiki as big as fits in between
   const top = rain ? 84 : 250, bottom = size.h - itemSize - 32;
   const kikiSize = tall ? Math.min(size.w - 48, bottom - top) : Math.min(size.h * 0.62, 340);
@@ -140,7 +140,7 @@ export function DressUp({ variant, onDone }: GameProps & { variant: 'play' | 'ra
 
 const styles = StyleSheet.create({
   fill: { flex: 1, overflow: 'hidden' },
-  tabs: { position: 'absolute', left: 16, top: 90, gap: 14 },
+  tabs: { position: 'absolute', left: 16, top: 90, gap: 12 },
   tabsTall: { top: 84, flexDirection: 'row', gap: 10 },
   tab: { borderRadius: radius.md, backgroundColor: color.surface, alignItems: 'center', justifyContent: 'center', borderWidth: 4, borderColor: '#fff' },
   tools: { position: 'absolute', right: 16, top: 90, gap: 14, alignItems: 'center' },

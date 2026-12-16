@@ -320,6 +320,12 @@ const ok = (name, pass, info = '') => { results.push(`${pass ? 'PASS' : 'FAIL'} 
   await PL('Mewarnai Kiki').click(); await phone.waitForTimeout(900); await phone.screenshot({ path: `${OUT}/p-colouring.png` });
   const sw = await PL('Warna biru').boundingBox();
   ok('phone: each colour is a >= 44x48 touch area', sw.width >= 44 && sw.height >= 48, `${Math.round(sw.width)}x${Math.round(sw.height)}`);
+  for (const [w, h] of [[667, 375], [568, 320]]) { // small phones: the palette takes the full width
+    await phone.setViewportSize({ width: w, height: h }); await phone.waitForTimeout(400);
+    const s = await PL('Warna biru').boundingBox();
+    ok(`phone ${w}x${h}: each colour is a >= 44x48 touch area`, s.width >= 44 && s.height >= 48, `${Math.round(s.width)}x${Math.round(s.height)}`);
+  }
+  await phone.setViewportSize({ width: 844, height: 390 }); await phone.waitForTimeout(300);
   await PL('Kembali ke menu').click(); await PL('Halaman berikutnya').click(); await phone.waitForTimeout(300);
   await PL('Dandan Kiki').click(); await phone.waitForTimeout(900); await phone.screenshot({ path: `${OUT}/p-dressup.png` });
   await PL('Kembali ke menu').click(); await PL('Halaman berikutnya').click(); await phone.waitForTimeout(300);

@@ -41,8 +41,8 @@ export function Bedtime({ onDone }: GameProps) {
   const tall = size.h > size.w;
   const kikiSize = Math.min(size.h * 0.55, 300, size.w * 0.6);
   const kx = size.w * (tall ? 0.34 : 0.38), ky = size.h * 0.55;
-  // portrait: window sits below the stars row
-  const winY = tall ? 140 : size.h * 0.12, winH = size.h * (tall ? 0.14 : 0.26);
+  // the window sits below the home button (and, upright, below the stars row)
+  const winY = tall ? 140 : Math.max(size.h * 0.12, 92), winH = size.h * (tall ? 0.14 : 0.26);
   const itemX = size.w * (tall ? 0.8 : 0.78), itemY = size.h * 0.55, itemSize = Math.min(150, size.h * 0.28, size.w * 0.3);
   const near = (p: { x: number; y: number }) => Math.hypot(p.x - kx, p.y - ky) < kikiSize * 0.55;
   const dark = step === 'night';

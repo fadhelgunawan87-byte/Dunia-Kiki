@@ -80,20 +80,26 @@ export function Colouring({ page, onDone }: GameProps & { page: keyof typeof LIN
   const st = useRef({ tool, c, sticker, scale: 1, sx: 0, sy: 0, pts: [] as number[] });
 
   // Landscape: canvas between the tool rail (left), sticker tray (right) and palette (bottom).
+  // Small landscape phones (colours would be < 44px wide between rail and tray): the palette takes the full width
+  // and the rail, tray and canvas sit above it, the tools 2x2.
   // Upright: actions under the top buttons, then the canvas, a row of tools, a row of stickers, the palette in two rows.
   const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
   const tall = size.h > size.w;
-  const toolSize = tall ? clamp((size.w - 68) / 4, 44, 64) : clamp((size.h - 100) / 4 - 12, 48, 76);
-  const stickSize = tall ? clamp((size.w - 82) / 6, 40, 60) : clamp((size.h - 100) / 3 - 10, 44, 72);
-  const railW = toolSize + 32, trayW = stickSize * 2 + 42;
+  const landTool = clamp((size.h - 100) / 4 - 12, 48, 76), landStick = clamp((size.h - 100) / 3 - 10, 44, 72);
+  const between = size.w - landTool - 32 - landStick * 2 - 42;
+  const compact = !tall && between / PALETTE.length < 44;
   // each colour's touch area is its whole slot, edge to edge and >= 48px tall; the dot sits in the middle
-  const pitch = Math.min(58, tall ? Math.floor((size.w - 32) / 6) : (size.w - railW - trayW) / PALETTE.length);
+  const pitch = Math.min(58, tall ? Math.floor((size.w - 32) / 6) : (compact ? size.w - 32 : between) / PALETTE.length);
   const swatch = clamp(pitch - 6, 28, 50);
   const slotH = Math.max(48, swatch * 1.2);
+  const side = size.h - 108 - slotH; // compact: height for the rail, tray and canvas, from y 84 to above the palette
+  const toolSize = tall ? clamp((size.w - 68) / 4, 44, 64) : compact ? clamp((side - 12) / 2, 44, 64) : landTool;
+  const stickSize = tall ? clamp((size.w - 82) / 6, 40, 60) : compact ? clamp((side - 20) / 3, 44, 72) : landStick;
+  const railW = (compact ? toolSize * 2 + 12 : toolSize) + 32, trayW = stickSize * 2 + 42;
   const stickTop = size.h - 8 - 2 * slotH - 12 - stickSize, toolTop = stickTop - 12 - toolSize; // upright rows
   const canvasTop = tall ? 160 : 84;
   const availW = tall ? size.w - 44 : size.w - railW - trayW - 16;
-  const availH = tall ? toolTop - 24 - canvasTop : size.h - 84 - swatch - 40;
+  const availH = tall ? toolTop - 24 - canvasTop : compact ? side - 12 : size.h - 84 - swatch - 40;
   const cw = Math.max(0, Math.min(availW, (availH * VW) / VH));
   const ch = (cw * VH) / VW;
   const canvasLeft = tall ? (size.w - cw - 12) / 2 : railW + (availW - cw) / 2;
@@ -161,7 +167,7 @@ export function Colouring({ page, onDone }: GameProps & { page: keyof typeof LIN
     <View style={styles.fill} onLayout={onLayout}>
       {cw > 0 && (
         <>
-          <View style={tall ? [styles.rowTall, { top: toolTop }] : [styles.rail, { top: 84 }]}>
+          <View style={tall ? [styles.rowTall, { top: toolTop }] : [styles.rail, { top: 84 }, compact && { width: toolSize * 2 + 12, flexDirection: 'row', flexWrap: 'wrap' }]}>
             {(['brush', 'marker', 'crayon', 'eraser'] as Tool[]).map(t => (
               <Pressable
                 key={t}
@@ -203,7 +209,7 @@ export function Colouring({ page, onDone }: GameProps & { page: keyof typeof LIN
             ))}
           </View>
 
-          <View style={[styles.palette, tall ? { left: 16, right: 16, height: 2 * slotH, flexWrap: 'wrap' } : { left: railW, right: trayW, height: slotH + 8 }]}>
+          <View style={[styles.palette, tall ? { left: 16, right: 16, height: 2 * slotH, flexWrap: 'wrap' } : { left: compact ? 16 : railW, right: compact ? 16 : trayW, height: slotH + 8 }]}>
             {PALETTE.map(p => (
               <Pressable
                 key={p}

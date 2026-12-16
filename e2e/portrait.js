@@ -1,9 +1,9 @@
 const { chromium } = require('playwright');
-// Phone held upright (web only: the app is locked to landscape). After "Tetap main tegak", every screen and
+// Phones held upright (web only: the app is locked to landscape; "Tetap main tegak") and short landscape. Every screen and
 // one game per kind: no control off-screen, no two controls on top of each other. Run like interact.js.
 const OUT = process.env.SHOTS || 'e2e-shots';
 const URL = process.env.URL || 'http://localhost:8090/';
-const SIZES = (process.env.SIZES || '390x844,360x640').split(',').map(s => s.split('x').map(Number));
+const SIZES = (process.env.SIZES || '390x844,360x640,568x320').split(',').map(s => s.split('x').map(Number));
 const GAMES = ['Pasangan Hewan', 'Puzzle Taman', 'Puzzle Malam', 'Mewarnai Kiki', 'Makan Siang', 'Rapikan Mainan', 'Kancing',
   'Gelembung', 'Lompat Tali', 'Tebak Warna', 'Bobok Kiki', 'Kiki dan Hujan', 'Dandan Kiki'];
 require('fs').mkdirSync(OUT, { recursive: true });
@@ -12,9 +12,16 @@ const ok = (name, pass, info = '') => { results.push(`${pass ? 'PASS' : 'FAIL'} 
 
 /** Controls (buttons, progress stars) that are off-screen or overlap each other. Bubbles float freely, so they are left out. */
 const audit = page => page.evaluate(() => {
+  // the progress stars row is as wide as the screen but lets touches through: measure the stars themselves
+  function box(e) {
+    if (!/ dari /.test(e.getAttribute('aria-label') || '')) return e.getBoundingClientRect();
+    const rs = [...e.children].map(c => c.getBoundingClientRect());
+    const left = Math.min(...rs.map(r => r.left)), top = Math.min(...rs.map(r => r.top)), right = Math.max(...rs.map(r => r.right)), bottom = Math.max(...rs.map(r => r.bottom));
+    return { left, top, right, bottom, width: right - left, height: bottom - top };
+  }
   const els = [...document.querySelectorAll('[role="button"], [aria-label$=" dari 5"], [aria-label*=" dari "]')]
     .filter(e => !e.closest('[inert]') && e.getAttribute('aria-label') !== 'Gelembung')
-    .map(e => ({ e, l: e.getAttribute('aria-label') || e.textContent.slice(0, 20), r: e.getBoundingClientRect() }))
+    .map(e => ({ e, l: e.getAttribute('aria-label') || e.textContent.slice(0, 20), r: box(e) }))
     .filter(x => x.r.width > 1 && x.r.height > 1 && x.r.width * x.r.height < 0.5 * innerWidth * innerHeight); // not a whole-screen tap area
   const W = innerWidth, H = innerHeight;
   const scrolls = e => { for (let p = e.parentElement; p; p = p.parentElement) { const s = getComputedStyle(p); if (/auto|scroll/.test(s.overflowX + s.overflowY) && (p.scrollWidth > p.clientWidth || p.scrollHeight > p.clientHeight)) return true; } return false; };
