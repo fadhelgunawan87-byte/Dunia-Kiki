@@ -84,7 +84,10 @@ export function Colouring({ page, onDone }: GameProps & { page: keyof typeof LIN
   const toolSize = clamp((size.h - 100) / 4 - 12, 48, 76);
   const stickSize = clamp((size.h - 100) / 3 - 10, 44, 72);
   const railW = toolSize + 32, trayW = stickSize * 2 + 42;
-  const swatch = clamp((size.w - railW - trayW) / PALETTE.length - 8, 28, 50);
+  // each colour's touch area is its whole slot, edge to edge and >= 48px tall; the dot sits in the middle
+  const pitch = Math.min(58, (size.w - railW - trayW) / PALETTE.length);
+  const swatch = clamp(pitch - 6, 28, 50);
+  const slotH = Math.max(48, swatch * 1.2);
   const availW = size.w - railW - trayW - 16, availH = size.h - 84 - swatch - 40;
   const cw = Math.max(0, Math.min(availW, (availH * VW) / VH));
   const ch = (cw * VH) / VW;
@@ -194,7 +197,7 @@ export function Colouring({ page, onDone }: GameProps & { page: keyof typeof LIN
             ))}
           </View>
 
-          <View style={[styles.palette, { left: railW, right: trayW, height: swatch + 20 }]}>
+          <View style={[styles.palette, { left: railW, right: trayW, height: slotH + 8 }]}>
             {PALETTE.map(p => (
               <Pressable
                 key={p}
@@ -202,7 +205,7 @@ export function Colouring({ page, onDone }: GameProps & { page: keyof typeof LIN
                 accessibilityLabel={`Warna ${nameOf(PAINT_NAME, p)}`}
                 aria-selected={c === p}
                 onPress={() => { sfx('tap'); setC(p); setSticker(null); if (tool === 'eraser') setTool('brush'); }}
-                hitSlop={4}
+                style={{ width: pitch, height: slotH, alignItems: 'center', justifyContent: 'center' }}
               >
                 <Svg width={c === p ? swatch * 1.2 : swatch} height={c === p ? swatch * 1.2 : swatch} viewBox="0 0 60 60">
                   <Circle cx={30} cy={30} r={26} fill={p} stroke={c === p ? color.accent : '#fff'} strokeWidth={c === p ? 6 : 4} />
@@ -231,6 +234,6 @@ const styles = StyleSheet.create({
   canvasWrap: { position: 'absolute', padding: 6, borderRadius: radius.sm, backgroundColor: '#fff' },
   tray: { position: 'absolute', right: 16, gap: 10, flexDirection: 'row', flexWrap: 'wrap' },
   sticker: { borderRadius: radius.md, backgroundColor: color.surface, alignItems: 'center', justifyContent: 'center', borderWidth: 4, borderColor: '#fff' },
-  palette: { position: 'absolute', bottom: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  palette: { position: 'absolute', bottom: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
   actions: { position: 'absolute', top: 12, left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', gap: 14 },
 });

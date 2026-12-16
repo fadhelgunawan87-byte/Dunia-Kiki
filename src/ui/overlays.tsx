@@ -1,5 +1,5 @@
 import { ComponentRef, useEffect, useRef, useState } from 'react';
-import { Animated, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { Kiki, starPath } from '../art/Kiki';
 import { sfx, say } from '../sound';
@@ -83,10 +83,14 @@ export function ParentGate({ onPass, onCancel }: { onPass: () => void; onCancel:
   const anim = useRef<Animated.CompositeAnimation | null>(null);
   const [holding, setHolding] = useState<number | null>(null);
   const first = useRef<ComponentRef<typeof Pressable>>(null);
+  const instruction = useRef<ComponentRef<typeof Text>>(null);
 
-  // keyboard focus starts inside the gate, and again after a wrong answer swaps the numbers
+  // Focus starts inside the gate, and again after a wrong answer swaps the numbers.
+  // Web: keyboard focus on the first number. Phones: TalkBack/VoiceOver reads the instruction first.
   useEffect(() => {
-    if (Platform.OS === 'web') first.current?.focus();
+    if (Platform.OS === 'web') { first.current?.focus(); return; }
+    const t = setTimeout(() => instruction.current && AccessibilityInfo.sendAccessibilityEvent(instruction.current, 'focus'), 300);
+    return () => clearTimeout(t);
   }, [round]);
 
   const start = (n: number) => {
@@ -113,7 +117,7 @@ export function ParentGate({ onPass, onCancel }: { onPass: () => void; onCancel:
     <View style={[StyleSheet.absoluteFill, styles.dim]} accessibilityViewIsModal>
       <View style={[styles.card, shadow.pop, { gap: 16 }]}>
         <Text style={text('lg')}>Untuk orang tua</Text>
-        <Text style={[text('base', color['text-muted']), { textAlign: 'center' }]}>
+        <Text ref={instruction} style={[text('base', color['text-muted']), { textAlign: 'center' }]}>
           Tekan dan tahan angka <Text style={{ color: color.text, fontWeight: '900' }}>{WORDS[target - 1].toUpperCase()}</Text> selama 2 detik.
         </Text>
         <View style={styles.row}>
@@ -136,6 +140,45 @@ export function ParentGate({ onPass, onCancel }: { onPass: () => void; onCancel:
         </View>
         <PrimaryButton label="Batal" icon="close" onPress={onCancel} style={{ backgroundColor: color['text-muted'] }} />
       </View>
+    </View>
+  );
+}
+
+// ---------- portrait: ask to turn the phone ----------
+
+function TurnPhone() {
+  const still = useReduceMotion();
+  const turn = useState(() => new Animated.Value(0))[0];
+  useEffect(() => {
+    if (still) { turn.setValue(1); return; }
+    const a = Animated.loop(Animated.sequence([
+      Animated.delay(500),
+      Animated.timing(turn, { toValue: 1, duration: 700, easing: Easing.inOut(Easing.quad), useNativeDriver: false }),
+      Animated.delay(900),
+      Animated.timing(turn, { toValue: 0, duration: 0, useNativeDriver: false }),
+    ]));
+    a.start();
+    return () => a.stop();
+  }, [still, turn]);
+  return (
+    <Animated.View style={{ transform: [{ rotate: turn.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '-90deg'] }) }] }}>
+      <Svg width={76} height={76} viewBox="0 0 40 40">
+        <Rect x={11} y={3} width={18} height={34} rx={4} fill={color.surface} stroke={color.text} strokeWidth={2.4} />
+        <Circle cx={20} cy={32} r={1.8} fill={color.text} />
+      </Svg>
+    </Animated.View>
+  );
+}
+
+/** The games are laid out for a landscape screen. Upright, ask to turn the phone; a parent can carry on anyway. */
+export function RotateHint({ onSkip }: { onSkip: () => void }) {
+  return (
+    <View style={[StyleSheet.absoluteFill, styles.rotate]} accessibilityViewIsModal>
+      <Kiki size={150} mood="wow" />
+      <TurnPhone />
+      <Text style={[text('xl'), { textAlign: 'center' }]}>Putar HP ke samping</Text>
+      <Text style={[text('base', color['text-muted']), { textAlign: 'center' }]}>Dunia Kiki dimainkan dengan layar mendatar.</Text>
+      <PrimaryButton label="Tetap main tegak" onPress={onSkip} style={{ backgroundColor: color['text-muted'], marginTop: 8 }} />
     </View>
   );
 }
@@ -171,6 +214,7 @@ export function Dot({ on }: { on: boolean }) {
 }
 
 const styles = StyleSheet.create({
+  rotate: { backgroundColor: color.bg, alignItems: 'center', justifyContent: 'center', gap: 14, padding: 32, zIndex: 200 },
   dim: { backgroundColor: 'rgba(43,33,64,.55)', alignItems: 'center', justifyContent: 'center', zIndex: 100 },
   card: { backgroundColor: color.surface, borderRadius: radius.lg, padding: 24, alignItems: 'center', minWidth: 360 },
   row: { flexDirection: 'row', gap: 24, marginTop: 8 },

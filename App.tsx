@@ -1,6 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
-import { AppState, BackHandler, StyleSheet, View } from 'react-native';
+import { AppState, BackHandler, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Activity } from './src/activities';
 import { initAudio, music, setAudioFlags } from './src/sound';
@@ -9,7 +9,7 @@ import { color } from './src/theme';
 import { FavouritesScreen, HubScreen, SearchScreen, SettingsScreen, TitleScreen } from './src/screens/menus';
 import { PlayScreen } from './src/screens/Play';
 import { Behind } from './src/ui/kit';
-import { ParentGate, TimeUp } from './src/ui/overlays';
+import { ParentGate, RotateHint, TimeUp } from './src/ui/overlays';
 
 type Route =
   | { name: 'title' }
@@ -25,6 +25,9 @@ function Root() {
   const [page, setPage] = useState(0);
   const [gate, setGate] = useState<null | 'settings' | 'unlock'>(null);
   const [locked, setLocked] = useState(false);
+  const { width, height } = useWindowDimensions();
+  const [stayUpright, setStayUpright] = useState(false);
+  const askTurn = height > width && !stayUpright; // only on web: the native app is locked to landscape
 
   useEffect(() => { initAudio(); }, []);
   useEffect(() => { setAudioFlags(settings); }, [settings]);
@@ -102,18 +105,21 @@ function Root() {
 
   return (
     <View style={styles.root}>
-      {!locked && <Behind hidden={!!gate}>{screen}</Behind>}
-      {locked && !gate && <TimeUp onUnlock={() => setGate('unlock')} />}
-      {gate && (
-        <ParentGate
-          onCancel={() => setGate(null)}
-          onPass={() => {
-            if (gate === 'unlock') { startTimer(null); setLocked(false); setRoute({ name: 'settings' }); }
-            else setRoute({ name: 'settings' });
-            setGate(null);
-          }}
-        />
-      )}
+      <Behind hidden={askTurn}>
+        {!locked && <Behind hidden={!!gate}>{screen}</Behind>}
+        {locked && !gate && <TimeUp onUnlock={() => setGate('unlock')} />}
+        {gate && (
+          <ParentGate
+            onCancel={() => setGate(null)}
+            onPass={() => {
+              if (gate === 'unlock') { startTimer(null); setLocked(false); setRoute({ name: 'settings' }); }
+              else setRoute({ name: 'settings' });
+              setGate(null);
+            }}
+          />
+        )}
+      </Behind>
+      {askTurn && <RotateHint onSkip={() => setStayUpright(true)} />}
     </View>
   );
 }

@@ -268,6 +268,38 @@ const ok = (name, pass, info = '') => { results.push(`${pass ? 'PASS' : 'FAIL'} 
   ok('lock: Tab reaches only the unlock button', lockTabs.every(l => l === 'Buka (orang tua)' || l === 'body'), lockTabs.join(' > '));
 
   // ---- phone size
+  // hub titles: none cut off with "…" (one line: wider than its box; two lines: taller)
+  const clipped = pg => pg.evaluate(() => [...document.querySelectorAll('[role="button"]')].flatMap(b => {
+    const t = [...b.querySelectorAll('div[dir="auto"]')].find(d => d.textContent === b.getAttribute('aria-label'));
+    return t && (t.scrollWidth > t.clientWidth + 1 || t.scrollHeight > t.clientHeight + 1) ? [t.textContent] : [];
+  }));
+  for (const [w, h] of [[844, 390], [667, 375], [844, 320]]) {
+    const pg = await browser.newPage({ viewport: { width: w, height: h } });
+    await pg.goto(URL); await pg.locator('[aria-label="Ayo main"]').click(); await pg.locator('[aria-label="Halaman berikutnya"]').waitFor();
+    const cut = [];
+    for (let k = 0; k < 4; k++) { await pg.waitForTimeout(250); cut.push(...await clipped(pg)); await pg.locator('[aria-label="Halaman berikutnya"]').click(); }
+    ok(`phone ${w}x${h}: hub titles not cut off`, cut.length === 0, cut.join(', '));
+    await pg.screenshot({ path: `${OUT}/p-hub-${w}x${h}.png` });
+    await pg.close();
+  }
+
+  // ---- held upright: ask to turn the phone, a parent can carry on, turning it hides the ask
+  {
+    const tall = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await tall.goto(URL);
+    ok('portrait: asks to turn the phone', await tall.getByText('Putar HP ke samping').waitFor({ timeout: 8000 }).then(() => true, () => false));
+    await tall.screenshot({ path: `${OUT}/p-portrait.png` });
+    const seen = [];
+    for (let i = 0; i < 4; i++) { await tall.keyboard.press('Tab'); seen.push(await tall.evaluate(() => document.activeElement?.getAttribute('aria-label') || 'body')); }
+    ok('portrait: Tab stays on the hint', seen.every(l => l === 'Tetap main tegak' || l === 'body'), seen.join(' > '));
+    await tall.setViewportSize({ width: 844, height: 390 }); await tall.waitForTimeout(300);
+    ok('portrait: turning the phone hides the ask', (await tall.getByText('Putar HP ke samping').count()) === 0);
+    await tall.setViewportSize({ width: 390, height: 844 }); await tall.waitForTimeout(300);
+    await tall.locator('[aria-label="Tetap main tegak"]').click(); await tall.waitForTimeout(300);
+    ok('portrait: a parent can carry on upright', (await tall.getByText('Putar HP ke samping').count()) === 0 && (await tall.locator('[aria-label="Ayo main"]').count()) > 0);
+    await tall.close();
+  }
+
   const phone = await browser.newPage({ viewport: { width: 844, height: 390 } });
   await phone.goto(URL);
   const PL = l => phone.locator(`[aria-label="${l}"]`).first();
@@ -286,6 +318,8 @@ const ok = (name, pass, info = '') => { results.push(`${pass ? 'PASS' : 'FAIL'} 
   await PL('Ayo main').click(); await PL('Halaman berikutnya').waitFor(); await phone.waitForTimeout(400);
   await phone.screenshot({ path: `${OUT}/p-hub.png` });
   await PL('Mewarnai Kiki').click(); await phone.waitForTimeout(900); await phone.screenshot({ path: `${OUT}/p-colouring.png` });
+  const sw = await PL('Warna biru').boundingBox();
+  ok('phone: each colour is a >= 44x48 touch area', sw.width >= 44 && sw.height >= 48, `${Math.round(sw.width)}x${Math.round(sw.height)}`);
   await PL('Kembali ke menu').click(); await PL('Halaman berikutnya').click(); await phone.waitForTimeout(300);
   await PL('Dandan Kiki').click(); await phone.waitForTimeout(900); await phone.screenshot({ path: `${OUT}/p-dressup.png` });
   await PL('Kembali ke menu').click(); await PL('Halaman berikutnya').click(); await phone.waitForTimeout(300);

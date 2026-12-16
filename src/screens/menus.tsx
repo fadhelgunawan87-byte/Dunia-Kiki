@@ -54,15 +54,16 @@ export function TitleScreen({ onPlay }: { onPlay: () => void }) {
 
 function Grid({ list, page, onOpen }: { list: readonly Activity[]; page: number; onOpen: (a: Activity) => void }) {
   const [size, onLayout] = useLayout();
-  const gap = 24;
-  const tileW = Math.max(80, Math.min((size.w - gap * 2) / 3, ((size.h - gap) / 2 - 30) / 0.78));
+  const gap = size.h < 280 ? 14 : 24;
+  const tileW = Math.max(80, (size.w - gap * 2) / 3);
+  const tileH = Math.max(70, Math.min((size.h - gap) / 2 - 6, tileW * 0.78));
   const items = list.slice(page * PAGE, page * PAGE + PAGE);
   return (
     <View style={styles.gridArea} onLayout={onLayout}>
       {size.w > 0 && (
         <View style={[styles.grid, { width: tileW * 3 + gap * 2, gap }]}>
           {items.map(a => (
-            <ActivityTile key={a.id} a={a} width={tileW} onOpen={() => onOpen(a)} />
+            <ActivityTile key={a.id} a={a} width={tileW} height={tileH} onOpen={() => onOpen(a)} />
           ))}
         </View>
       )}
@@ -302,7 +303,7 @@ const styles = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 24, paddingTop: 16 },
   paged: { flex: 1, flexDirection: 'row', paddingHorizontal: 16, paddingBottom: 12, gap: 12 },
   gridArea: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 24 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap' },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 8, paddingTop: 4 },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 48 },
   timerPill: { backgroundColor: color.surface, borderRadius: radius.pill, paddingHorizontal: 16, paddingVertical: 8 },

@@ -107,17 +107,19 @@ export function Heart({ on, size = 34 }: { on: boolean; size?: number }) {
 }
 
 /** A game on the hub. No favourite toggle here: a toddler tapping a corner would flip it, so parents pick favourites in Settings. */
-export function ActivityTile({ a, width, onOpen }: { a: Activity; width: number; onOpen: () => void }) {
+export function ActivityTile({ a, width, height = width * 0.78, onOpen }: { a: Activity; width: number; height?: number; onOpen: () => void }) {
   const tile = color[MECHANICS[a.mechanic].tile as keyof typeof color];
+  // the longest title is ~165px at 16px: narrower tiles get a smaller label on up to two lines instead of "Pasa…"
+  const narrow = width - 22 < 166;
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={a.title}
       onPress={() => { sfx('tap'); onOpen(); }}
-      style={({ pressed }) => [styles.tile, shadow.card, { width, backgroundColor: tile, height: width * 0.78 }, pressed && { transform: [{ scale: 0.95 }] }]}
+      style={({ pressed }) => [styles.tile, shadow.card, { width, backgroundColor: tile, height }, pressed && { transform: [{ scale: 0.95 }] }]}
     >
       <View style={styles.art}><ActivityArt a={a} /></View>
-      <Text numberOfLines={1} style={[text('sm'), styles.label]}>{a.title}</Text>
+      <Text numberOfLines={narrow ? 2 : 1} style={[text('sm'), styles.label, narrow && styles.small]}>{a.title}</Text>
     </Pressable>
   );
 }
@@ -126,4 +128,5 @@ const styles = StyleSheet.create({
   tile: { borderRadius: radius.md, padding: 8, borderWidth: 3, borderColor: '#fff' },
   art: { flex: 1, borderRadius: radius.sm, overflow: 'hidden' },
   label: { textAlign: 'center', marginTop: 4 },
+  small: { fontSize: 14, lineHeight: 17 },
 });
