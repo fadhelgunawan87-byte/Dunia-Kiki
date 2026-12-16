@@ -1,0 +1,286 @@
+import { useEffect, useState } from 'react';
+import { Animated, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import Svg from 'react-native-svg';
+import { ACTIVITIES, Activity, MECHANICS, Mechanic } from '../activities';
+import { Kiki } from '../art/Kiki';
+import { HubBackdrop } from '../art/scenes';
+import { formatLeft, timerLeft } from '../logic';
+import { say, sfx } from '../sound';
+import { useStore } from '../store';
+import { color, radius, shadow, text } from '../theme';
+import { Banner, IconButton, useBounce, useLayout } from '../ui/kit';
+import { Dot } from '../ui/overlays';
+import { ActivityArt, ActivityTile } from '../ui/Tile';
+
+const PAGE = 6;
+
+function Backdrop() {
+  return (
+    <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice">
+      <HubBackdrop />
+    </Svg>
+  );
+}
+
+// ---------- S01 ----------
+
+export function TitleScreen({ onPlay }: { onPlay: () => void }) {
+  const bounce = useBounce(true, 18, 900);
+  useEffect(() => { say('hello'); }, []);
+  return (
+    <View style={styles.fill}>
+      <Backdrop />
+      <View style={styles.titleRow}>
+        <Animated.View style={{ transform: [{ translateY: bounce }] }}>
+          <Kiki size={260} outfit={{ hat: 'party' }} />
+        </Animated.View>
+        <View style={{ alignItems: 'center', gap: 24 }}>
+          <Text style={[text('display'), styles.logo]}>Dunia Kiki</Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Ayo main"
+            onPress={() => { sfx('tap'); onPlay(); }}
+            style={({ pressed }) => [styles.bigPlay, shadow.pop, pressed && { transform: [{ scale: 0.94 }] }]}
+          >
+            <View style={styles.playTriangle} />
+          </Pressable>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+// ---------- shared grid ----------
+
+function Grid({ list, page, onOpen }: { list: readonly Activity[]; page: number; onOpen: (a: Activity) => void }) {
+  const { favourites, toggleFavourite } = useStore();
+  const [size, onLayout] = useLayout();
+  const gap = 24;
+  const tileW = Math.max(80, Math.min((size.w - gap * 2) / 3, ((size.h - gap) / 2 - 30) / 0.78));
+  const items = list.slice(page * PAGE, page * PAGE + PAGE);
+  return (
+    <View style={styles.gridArea} onLayout={onLayout}>
+      {size.w > 0 && (
+        <View style={[styles.grid, { width: tileW * 3 + gap * 2, gap }]}>
+          {items.map(a => (
+            <ActivityTile key={a.id} a={a} width={tileW} fav={favourites.includes(a.id)} onOpen={() => onOpen(a)} onFav={() => toggleFavourite(a.id)} />
+          ))}
+        </View>
+      )}
+    </View>
+  );
+}
+
+function Paged({ list, page, setPage, onOpen }: { list: readonly Activity[]; page: number; setPage: (p: number) => void; onOpen: (a: Activity) => void }) {
+  const pages = Math.max(1, Math.ceil(list.length / PAGE));
+  const p = Math.min(page, pages - 1);
+  const go = (d: number) => { sfx('whoosh'); setPage((p + d + pages) % pages); };
+  return (
+    <View style={styles.paged}>
+      <IconButton icon="prev" label="Halaman sebelumnya" onPress={() => go(-1)} size={72} disabled={pages < 2} style={{ alignSelf: 'center' }} />
+      <View style={{ flex: 1 }}>
+        <Grid list={list} page={p} onOpen={onOpen} />
+        <View style={styles.dots}>{Array.from({ length: pages }, (_, i) => <Dot key={i} on={i === p} />)}</View>
+      </View>
+      <IconButton icon="next" label="Halaman berikutnya" onPress={() => go(1)} size={72} disabled={pages < 2} style={{ alignSelf: 'center' }} />
+    </View>
+  );
+}
+
+// ---------- S02 ----------
+
+export function HubScreen({
+  page, setPage, onOpen, onHome, onFavourites, onSearch, onSettings,
+}: {
+  page: number; setPage: (p: number) => void; onOpen: (a: Activity) => void;
+  onHome: () => void; onFavourites: () => void; onSearch: () => void; onSettings: () => void;
+}) {
+  const { timerEndsAt } = useStore();
+  const left = useTimeLeft(timerEndsAt);
+  return (
+    <View style={styles.fill}>
+      <Backdrop />
+      <View style={styles.bar}>
+        <IconButton icon="home" label="Layar awal" onPress={onHome} />
+        <IconButton icon="heart" label="Favoritku" onPress={onFavourites} tint={color['heart-on']} filled />
+        <View style={{ flex: 1 }} />
+        {left != null && (
+          <View style={styles.timerPill} accessibilityLabel={`Sisa waktu ${formatLeft(left)}`}>
+            <Text style={text('sm')}>⏱ {formatLeft(left)}</Text>
+          </View>
+        )}
+        <IconButton icon="search" label="Cari permainan" onPress={onSearch} />
+        <IconButton icon="settings" label="Pengaturan orang tua" onPress={onSettings} />
+      </View>
+      <Paged list={ACTIVITIES} page={page} setPage={setPage} onOpen={onOpen} />
+    </View>
+  );
+}
+
+// ---------- S03 ----------
+
+export function FavouritesScreen({ onOpen, onBack }: { onOpen: (a: Activity) => void; onBack: () => void }) {
+  const { favourites } = useStore();
+  const [page, setPage] = useState(0);
+  const list = favourites.map(id => ACTIVITIES.find(a => a.id === id)).filter((a): a is Activity => !!a);
+  return (
+    <View style={styles.fill}>
+      <Backdrop />
+      <View style={styles.bar}>
+        <IconButton icon="back" label="Kembali" onPress={onBack} />
+        <View style={{ flex: 1 }}><Banner label="Favoritku" /></View>
+        <View style={{ width: 64 }} />
+      </View>
+      {list.length ? (
+        <Paged list={list} page={page} setPage={setPage} onOpen={onOpen} />
+      ) : (
+        <View style={styles.empty}>
+          <Kiki size={180} mood="sad" />
+          <Text style={[text('lg'), styles.center]}>Belum ada favorit.</Text>
+          <Text style={[text('base', color['text-muted']), styles.center]}>Ketuk hati di kartu permainan untuk menyimpannya di sini.</Text>
+        </View>
+      )}
+    </View>
+  );
+}
+
+// ---------- S04: search by kind, with pictures ----------
+
+export function SearchScreen({ onOpen, onBack }: { onOpen: (a: Activity) => void; onBack: () => void }) {
+  const [kind, setKind] = useState<Mechanic>('pairs');
+  const [page, setPage] = useState(0);
+  const list = ACTIVITIES.filter(a => a.mechanic === kind);
+  return (
+    <View style={styles.fill}>
+      <Backdrop />
+      <View style={styles.bar}>
+        <IconButton icon="back" label="Kembali" onPress={onBack} />
+        <ScrollView horizontal contentContainerStyle={{ gap: 12, paddingHorizontal: 8 }} style={{ flex: 1 }}>
+          {(Object.keys(MECHANICS) as Mechanic[]).map(m => {
+            const sample = ACTIVITIES.find(a => a.mechanic === m)!;
+            const on = m === kind;
+            return (
+              <Pressable
+                key={m}
+                accessibilityRole="button"
+                accessibilityLabel={MECHANICS[m].label}
+                accessibilityState={{ selected: on }}
+                onPress={() => { sfx('tap'); setKind(m); setPage(0); }}
+                style={[styles.chip, { backgroundColor: color[MECHANICS[m].tile as keyof typeof color], borderColor: on ? color.accent : '#fff' }]}
+              >
+                <View style={{ width: 56, height: 42 }}><ActivityArt a={sample} /></View>
+                <Text style={text('sm')}>{MECHANICS[m].label}</Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      </View>
+      <Paged list={list} page={page} setPage={setPage} onOpen={onOpen} />
+    </View>
+  );
+}
+
+// ---------- S05 ----------
+
+const TIMER_OPTIONS: (number | null)[] = [null, 5, 10, 15, 20, 30];
+
+export function SettingsScreen({ onBack }: { onBack: () => void }) {
+  const { settings, setSettings, timerEndsAt, startTimer } = useStore();
+  const left = useTimeLeft(timerEndsAt);
+  const row = (label: string, key: 'sound' | 'music' | 'voice') => (
+    <View style={styles.setRow}>
+      <Text style={text('base')}>{label}</Text>
+      <Switch
+        accessibilityLabel={label}
+        value={settings[key]}
+        onValueChange={v => setSettings({ [key]: v })}
+        trackColor={{ true: color.accent, false: color['heart-off'] }}
+        thumbColor="#fff"
+      />
+    </View>
+  );
+  return (
+    <View style={[styles.fill, { backgroundColor: color.bg }]}>
+      <View style={styles.bar}>
+        <IconButton icon="back" label="Kembali" onPress={onBack} />
+        <View style={{ flex: 1 }}><Banner label="Pengaturan" /></View>
+        <View style={{ width: 64 }} />
+      </View>
+      <ScrollView contentContainerStyle={styles.settings}>
+        <View style={[styles.panel, shadow.card]}>
+          <Text style={text('lg')}>Batas waktu main</Text>
+          <Text style={text('sm', color['text-muted'])}>
+            {left == null ? 'Mati. Anak bisa main tanpa batas.' : `Aplikasi terkunci dalam ${formatLeft(left)}.`}
+          </Text>
+          <View style={styles.wrap}>
+            {TIMER_OPTIONS.map(m => {
+              const on = m === settings.timerMinutes && (m == null) === (timerEndsAt == null);
+              return (
+                <Pressable
+                  key={String(m)}
+                  accessibilityRole="button"
+                  accessibilityLabel={m ? `${m} menit` : 'Mati'}
+                  accessibilityState={{ selected: on }}
+                  onPress={() => { sfx('tap'); setSettings({ timerMinutes: m }); startTimer(m); }}
+                  style={[styles.opt, on && { backgroundColor: color.accent, borderColor: color.accent }]}
+                >
+                  <Text style={text('base', on ? color['on-accent'] : color.text)}>{m ? `${m} menit` : 'Mati'}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <Text style={text('sm', color['text-muted'])}>Memilih waktu langsung memulai hitungan. Saat habis, aplikasi terkunci sampai dibuka orang tua.</Text>
+        </View>
+        <View style={[styles.panel, shadow.card]}>
+          <Text style={text('lg')}>Suara</Text>
+          {row('Efek suara', 'sound')}
+          {row('Musik', 'music')}
+          {row('Suara narator', 'voice')}
+        </View>
+        <View style={[styles.panel, shadow.card]}>
+          <Text style={text('lg')}>Tentang</Text>
+          <Text style={text('sm', color['text-muted'])}>
+            Dunia Kiki: 24 permainan untuk anak 2 tahun ke atas. Tanpa iklan, tanpa internet, tanpa pelacakan. Semua data hanya disimpan di perangkat ini.
+          </Text>
+        </View>
+      </ScrollView>
+    </View>
+  );
+}
+
+export function useTimeLeft(endsAt: number | null) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (endsAt == null) return;
+    const tick = () => setNow(Date.now());
+    const t0 = setTimeout(tick, 0); // refresh at once: `now` may be stale when a timer starts
+    const t = setInterval(tick, 1000);
+    return () => { clearTimeout(t0); clearInterval(t); };
+  }, [endsAt]);
+  return timerLeft(endsAt, now);
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  center: { textAlign: 'center' },
+  titleRow: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 48 },
+  logo: { color: color.accent, textShadowColor: '#fff', textShadowRadius: 8 },
+  bigPlay: { width: 140, height: 140, borderRadius: 70, backgroundColor: color.accent, alignItems: 'center', justifyContent: 'center' },
+  playTriangle: {
+    position: 'absolute', left: 52, width: 0, height: 0, borderTopWidth: 32, borderBottomWidth: 32, borderLeftWidth: 50,
+    borderTopColor: 'transparent', borderBottomColor: 'transparent', borderLeftColor: '#fff',
+  },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 24, paddingTop: 16 },
+  paged: { flex: 1, flexDirection: 'row', paddingHorizontal: 16, paddingBottom: 12, gap: 12 },
+  gridArea: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 24 },
+  dots: { flexDirection: 'row', justifyContent: 'center', gap: 8, paddingTop: 4 },
+  empty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 48 },
+  timerPill: { backgroundColor: color.surface, borderRadius: radius.pill, paddingHorizontal: 16, paddingVertical: 8 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.pill, borderWidth: 4 },
+  settings: { padding: 24, gap: 16, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' },
+  panel: { backgroundColor: color.surface, borderRadius: radius.md, padding: 20, gap: 12, width: 400, maxWidth: '100%' },
+  setRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 56 },
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  opt: { paddingHorizontal: 16, minHeight: 56, justifyContent: 'center', borderRadius: radius.pill, borderWidth: 3, borderColor: color.border, backgroundColor: color.bg },
+});

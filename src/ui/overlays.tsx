@@ -1,0 +1,166 @@
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
+import { Kiki, starPath } from '../art/Kiki';
+import { sfx, say } from '../sound';
+import { color, radius, shadow, text } from '../theme';
+import { IconButton, PrimaryButton, useBounce } from './kit';
+
+// ---------- S17: celebration ----------
+
+const CONFETTI = ['#ef476f', '#ffd166', '#06d6a0', '#118ab2', '#9b5de5', '#ff9770'];
+
+const makeConfetti = () => Array.from({ length: 28 }, (_, i) => ({
+  left: Math.random() * 100, delay: Math.random() * 900, size: 12 + Math.random() * 14, c: CONFETTI[i % CONFETTI.length], star: i % 3 === 0,
+}));
+
+function Confetti() {
+  const [pieces] = useState(makeConfetti);
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      {pieces.map((p, i) => <Piece key={i} {...p} />)}
+    </View>
+  );
+}
+
+function Piece({ left, delay, size, c, star }: { left: number; delay: number; size: number; c: string; star: boolean }) {
+  const y = useState(() => new Animated.Value(-40))[0];
+  useEffect(() => {
+    const a = Animated.timing(y, { toValue: 900, duration: 2600, delay, useNativeDriver: false });
+    a.start();
+    return () => a.stop();
+  }, [y, delay]);
+  return (
+    <Animated.View style={{ position: 'absolute', left: `${left}%`, transform: [{ translateY: y }, { rotate: `${left * 7}deg` }] }}>
+      <Svg width={size} height={size} viewBox="0 0 20 20">
+        {star ? <Path d={starPath(10, 10, 10, 4)} fill={c} /> : <Rect x={2} y={5} width={16} height={10} rx={3} fill={c} />}
+      </Svg>
+    </Animated.View>
+  );
+}
+
+export function Celebration({ onReplay, onExit }: { onReplay: () => void; onExit: () => void }) {
+  const bounce = useBounce(true, 24, 600);
+  const { height } = useWindowDimensions();
+  useEffect(() => {
+    sfx('success');
+    const t = setTimeout(() => say('done'), 700);
+    return () => clearTimeout(t);
+  }, []);
+  return (
+    <View style={[StyleSheet.absoluteFill, styles.dim]} accessibilityViewIsModal>
+      <Confetti />
+      <View style={[styles.card, shadow.pop]}>
+        <Animated.View style={{ transform: [{ translateY: bounce }] }}>
+          <Kiki size={Math.min(180, height * 0.32)} mood="wow" />
+        </Animated.View>
+        <Text style={text('display')}>Hore!</Text>
+        <View style={styles.row}>
+          <IconButton icon="replay" label="Main lagi" onPress={onReplay} size={88} />
+          <IconButton icon="home" label="Kembali ke menu" onPress={onExit} size={88} bg={color.accent} tint={color['on-accent']} />
+        </View>
+      </View>
+    </View>
+  );
+}
+
+// ---------- S06: parent gate ----------
+
+const WORDS = ['satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan', 'sembilan'];
+const HOLD_MS = 2000;
+
+function makePuzzle() {
+  const nums = [1, 2, 3, 4, 5, 6, 7, 8, 9].sort(() => Math.random() - 0.5).slice(0, 3);
+  return { target: nums[Math.floor(Math.random() * 3)], options: nums };
+}
+
+/** Hold a number, named in words, for 2 s. A two-year-old can neither read the word nor wait. */
+export function ParentGate({ onPass, onCancel }: { onPass: () => void; onCancel: () => void }) {
+  const [round, setRound] = useState(0);
+  const [{ target, options }, setPuzzle] = useState(makePuzzle);
+  const progress = useState(() => new Animated.Value(0))[0];
+  const anim = useRef<Animated.CompositeAnimation | null>(null);
+  const [holding, setHolding] = useState<number | null>(null);
+
+  const start = (n: number) => {
+    setHolding(n);
+    progress.setValue(0);
+    anim.current = Animated.timing(progress, { toValue: 1, duration: HOLD_MS, useNativeDriver: false });
+    anim.current.start(({ finished }) => {
+      if (!finished) return;
+      if (n === target) { sfx('match'); onPass(); }
+      else { sfx('wrong'); setRound(r => r + 1); setPuzzle(makePuzzle()); setHolding(null); }
+    });
+  };
+  const stop = () => { anim.current?.stop(); setHolding(null); progress.setValue(0); };
+
+  return (
+    <View style={[StyleSheet.absoluteFill, styles.dim]} accessibilityViewIsModal>
+      <View style={[styles.card, shadow.pop, { gap: 16 }]}>
+        <Text style={text('lg')}>Untuk orang tua</Text>
+        <Text style={[text('base', color['text-muted']), { textAlign: 'center' }]}>
+          Tekan dan tahan angka <Text style={{ color: color.text, fontWeight: '900' }}>{WORDS[target - 1].toUpperCase()}</Text> selama 2 detik.
+        </Text>
+        <View style={styles.row}>
+          {options.map(n => (
+            <Pressable
+              key={`${round}-${n}`}
+              accessibilityRole="button"
+              accessibilityLabel={`Angka ${n}`}
+              onPressIn={() => start(n)}
+              onPressOut={stop}
+              style={[styles.num, holding === n && { borderColor: color.accent }]}
+            >
+              {holding === n && (
+                <Animated.View style={[styles.fill, { width: progress.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]} />
+              )}
+              <Text style={text('display')}>{n}</Text>
+            </Pressable>
+          ))}
+        </View>
+        <PrimaryButton label="Batal" icon="close" onPress={onCancel} style={{ backgroundColor: color['text-muted'] }} />
+      </View>
+    </View>
+  );
+}
+
+// ---------- S07: time's up ----------
+
+export function TimeUp({ onUnlock }: { onUnlock: () => void }) {
+  useEffect(() => { say('timeup'); }, []);
+  return (
+    <View style={[StyleSheet.absoluteFill, { backgroundColor: color.overlay, alignItems: 'center', justifyContent: 'center', gap: 16 }]} accessibilityViewIsModal>
+      <Svg width={120} height={120} viewBox="0 0 100 100" style={{ position: 'absolute', top: 40, right: 80 }}>
+        <Path d="M62 12 A38 38 0 1 0 88 66 A30 30 0 1 1 62 12 Z" fill="#fee440" />
+      </Svg>
+      {[[80, 60], [200, 120], [620, 80], [500, 40], [720, 200]].map(([x, y], i) => (
+        <Svg key={i} width={24} height={24} viewBox="0 0 20 20" style={{ position: 'absolute', left: x, top: y }}>
+          <Path d={starPath(10, 10, 10, 4)} fill="#fee440" />
+        </Svg>
+      ))}
+      <Kiki size={160} mood="sleepy" outfit={{ top: 'pyjama' }} />
+      <Text style={text('xl', color['on-accent'])}>Waktunya istirahat!</Text>
+      <Text style={text('base', color['on-accent'])}>Waktu main habis. Sampai jumpa lagi.</Text>
+      <PrimaryButton label="Buka (orang tua)" icon="lock" onPress={onUnlock} />
+    </View>
+  );
+}
+
+export function Dot({ on }: { on: boolean }) {
+  return (
+    <Svg width={16} height={16} viewBox="0 0 16 16">
+      <Circle cx={8} cy={8} r={on ? 7 : 5} fill={on ? color.accent : color['heart-off']} />
+    </Svg>
+  );
+}
+
+const styles = StyleSheet.create({
+  dim: { backgroundColor: 'rgba(43,33,64,.55)', alignItems: 'center', justifyContent: 'center', zIndex: 100 },
+  card: { backgroundColor: color.surface, borderRadius: radius.lg, padding: 24, alignItems: 'center', minWidth: 360 },
+  row: { flexDirection: 'row', gap: 24, marginTop: 8 },
+  num: {
+    width: 104, height: 104, borderRadius: radius.md, borderWidth: 4, borderColor: color.border, backgroundColor: color.bg,
+    alignItems: 'center', justifyContent: 'center', overflow: 'hidden',
+  },
+  fill: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: color['tile-jigsaw'] },
+});

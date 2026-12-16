@@ -1,0 +1,34 @@
+feature,area,priority,original,clone,notes
+Activity hub with paged grid of picture tiles,hub,must,yes,yes,S02. 2x3 per page with left/right arrows
+Tap a tile to open the activity and back to hub,hub,must,yes,yes,F01. 2 taps to start a game is the number to beat
+Memory pairs game with face-down cards,mechanics,must,yes,yes,S10. original has 4 themed sets
+Jigsaw puzzle with drag and snap pieces,mechanics,must,yes,yes,S11. original has 4 picture variants
+Colouring on line art with brush/marker/crayon tools and palette,mechanics,must,yes,yes,S12
+Sort items by shape or colour with drag and drop,mechanics,must,yes,yes,S13. original: Lunch / Buttons / Leaf / Shopping
+Motor skill timing game (tap on rhythm),mechanics,must,yes,yes,S14. original: Skipping. rules not seen
+Bedtime routine step-by-step activity,mechanics,must,yes,yes,S15. steps are a guess
+Picture-first UI with no reading needed,ux,must,yes,yes,all screens. large touch targets
+Works fully offline with bundled content,platform,must,yes,yes,324 MB app with no account. offline is a strong guess
+No ads and no tracking,platform,must,yes,yes,listing: no ads no subscriptions
+iPhone and iPad layouts (landscape),platform,must,yes,partial,screenshots for both. clone: checked in a browser at iPad 1180x820 and phone 844x390. not run on a device
+Android phone and tablet,platform,must,yes,partial,YouTube video title says Android. Play listing not read. clone: native prebuild config checked. not run on a device
+Favourite toggle on each tile,hub,should,yes,yes,S02 heart grey/red
+My Favourites screen,hub,should,yes,yes,S03. design the empty state
+Screen timer that locks the app,parent,should,yes,yes,S07 Time's Up modal
+Parent gate before settings and unlock,parent,should,yes,yes,S06. not seen; implied by Unlock button
+Settings screen (timer sound music),parent,should,yes,yes,S05. not seen; fields guessed
+Stickers placed on artwork,mechanics,should,yes,yes,S12 sticker tray
+Dress up character by dragging clothes,mechanics,should,yes,yes,S16
+Voice prompt or narration button in activities,ux,should,yes,yes,S12 speaker button
+Background music and sound effects with mute,ux,should,yes,yes,guess
+Completion celebration after each activity,ux,should,yes,yes,S17. not seen; standard in genre
+Search activities,hub,could,yes,yes,S04. not seen; low value for age 2
+Save artwork to device and share,mechanics,could,yes,partial,listing: share your creations. personal use only needs save. clone: save to gallery (web: SVG download). no share sheet
+Colour learning game (Mr Rainybow style),mechanics,could,yes,yes,mechanic not seen
+Helping activity (Helping Hoppity),mechanics,could,yes,partial,tile seen; mechanic unknown. clone: helping themes as Rapikan Mainan (sort) and Kiki dan Hujan (dress Kiki for rain). original mechanic unknown
+Remaining activities up to 24 total,content,could,yes,yes,mostly more variants of the same mechanics
+Original licensed characters names art music and voices,content,must,yes,skip,licensed IP of Acamar Films. make your own characters and world
+Original activity names and scenes from the TV episodes,content,should,yes,skip,belongs to the show. write your own
+One-off paid purchase and restore,store,should,yes,skip,personal use. no store
+New content notifications,store,could,yes,skip,personal use
+Change background scene per hub page using show locations,content,could,yes,skip,the locations are the show's art. own backgrounds are fine
