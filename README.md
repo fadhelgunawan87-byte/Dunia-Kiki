@@ -2,7 +2,9 @@
 
 24 mini-game untuk anak 2 tahun ke atas, dengan tokoh orisinal Kiki si anak ayam. Bisa jalan offline, tanpa iklan, tanpa akun. Data (favorit, pengaturan, timer) hanya disimpan di perangkat.
 
-**Main langsung di browser:** https://claude.ai/artifact/NXTn9eVpgMnQG5Gdkfmuqy (versi web; paling nyaman di tablet atau HP posisi landscape. Tombol "Simpan gambar" tidak berfungsi di sana.)
+**Main langsung di browser:** https://fadhelgunawan87-byte.github.io/Dunia-Kiki/ (versi web; paling nyaman di tablet atau HP posisi landscape). Salinan lain: https://claude.ai/artifact/NXTn9eVpgMnQG5Gdkfmuqy (tombol "Simpan gambar" tidak berfungsi di sana).
+
+**Kebijakan privasi:** https://fadhelgunawan87-byte.github.io/Dunia-Kiki/privasi.html (sumbernya `public/privasi.html`).
 
 ## Jalankan
 
@@ -22,6 +24,11 @@ Pakai EAS (butuh akun Expo gratis):
 npx eas-cli@latest build -p android --profile preview   # APK untuk dipasang langsung
 npx eas-cli@latest build -p ios                         # butuh akun Apple Developer
 ```
+
+## Versi web di GitHub Pages
+
+Setiap push ke `main` membangun versi web dan menerbitkannya lewat `.github/workflows/pages.yml`. Persiapan sekali saja: Settings → Pages → Build and deployment → Source: **GitHub Actions**.
+Build web untuk sub-path sendiri: `EXPO_BASE_URL=/Dunia-Kiki npx expo export -p web` (lihat `app.config.js`).
 
 ## Cek
 
