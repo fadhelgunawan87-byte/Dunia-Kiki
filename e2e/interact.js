@@ -222,9 +222,11 @@ const ok = (name, pass, info = '') => { results.push(`${pass ? 'PASS' : 'FAIL'} 
   await page.screenshot({ path: `${OUT}/i-fav-empty.png` });
   await L('Kembali').click();
 
-  // ---- parent gate: focus stays in it, a quick tap does nothing, a hold opens settings
-  await L('Pengaturan orang tua').click();
-  await page.getByText('Untuk orang tua').waitFor();
+  // ---- parent gate, opened from the keyboard: focus moves into it and stays, a quick tap does nothing, a hold opens settings
+  await L('Pengaturan orang tua').focus(); await page.keyboard.press('Enter');
+  await page.getByText('Untuk orang tua').waitFor(); await page.waitForTimeout(200);
+  const gateFocus = await page.evaluate(() => document.activeElement?.getAttribute('aria-label') || 'body');
+  ok('gate: opening moves focus into it', /^Angka \d$/.test(gateFocus), gateFocus);
   await page.screenshot({ path: `${OUT}/i-gate.png` });
   const gateTabs = await tabNames();
   ok('gate: Tab stays inside the gate', gateTabs.every(l => /^Angka |^Batal$|^body$/.test(l)), gateTabs.join(' > '));
@@ -234,6 +236,11 @@ const ok = (name, pass, info = '') => { results.push(`${pass ? 'PASS' : 'FAIL'} 
     const n = words.findIndex(w => word.includes(` ${w} `)) + 1;
     const quick = await box(`Angka ${n}`); await page.mouse.click(quick.x, quick.y); await page.waitForTimeout(300);
     ok('gate: a quick tap does not open', await page.getByText('Untuk orang tua').count() > 0);
+    const wrong = (await page.locator('[aria-label^="Angka "]').evaluateAll(es => es.map(e => e.getAttribute('aria-label')))).find(l => l !== `Angka ${n}`);
+    const w = await box(wrong); await page.mouse.move(w.x, w.y); await page.mouse.down(); await page.waitForTimeout(2300); await page.mouse.up();
+    await page.waitForTimeout(300);
+    const after = await page.evaluate(() => document.activeElement?.getAttribute('aria-label') || 'body');
+    ok('gate: after a wrong answer focus is back on a number', /^Angka \d$/.test(after), after);
     await page.keyboard.press('Escape'); await page.waitForTimeout(300);
     ok('gate: Escape closes it', await page.getByText('Untuk orang tua').count() === 0);
   }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { ComponentRef, useEffect, useRef, useState } from 'react';
 import { Animated, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { Kiki, starPath } from '../art/Kiki';
@@ -82,6 +82,12 @@ export function ParentGate({ onPass, onCancel }: { onPass: () => void; onCancel:
   const progress = useState(() => new Animated.Value(0))[0];
   const anim = useRef<Animated.CompositeAnimation | null>(null);
   const [holding, setHolding] = useState<number | null>(null);
+  const first = useRef<ComponentRef<typeof Pressable>>(null);
+
+  // keyboard focus starts inside the gate, and again after a wrong answer swaps the numbers
+  useEffect(() => {
+    if (Platform.OS === 'web') first.current?.focus();
+  }, [round]);
 
   const start = (n: number) => {
     setHolding(n);
@@ -111,9 +117,10 @@ export function ParentGate({ onPass, onCancel }: { onPass: () => void; onCancel:
           Tekan dan tahan angka <Text style={{ color: color.text, fontWeight: '900' }}>{WORDS[target - 1].toUpperCase()}</Text> selama 2 detik.
         </Text>
         <View style={styles.row}>
-          {options.map(n => (
+          {options.map((n, i) => (
             <Pressable
               key={`${round}-${n}`}
+              ref={i === 0 ? first : undefined}
               accessibilityRole="button"
               accessibilityLabel={`Angka ${n}`}
               onPressIn={() => start(n)}
