@@ -158,7 +158,7 @@ export function Colouring({ page, onDone }: GameProps & { page: keyof typeof LIN
                 key={t}
                 accessibilityRole="button"
                 accessibilityLabel={{ brush: 'Kuas', marker: 'Spidol', crayon: 'Krayon', eraser: 'Penghapus' }[t]}
-                accessibilityState={{ selected: !sticker && tool === t }}
+                aria-selected={!sticker && tool === t}
                 onPress={() => { sfx('tap'); setTool(t); setSticker(null); }}
                 style={[styles.tool, shadow.card, { width: toolSize, height: toolSize }, !sticker && tool === t && styles.on]}
               >
@@ -185,7 +185,7 @@ export function Colouring({ page, onDone }: GameProps & { page: keyof typeof LIN
                 key={s}
                 accessibilityRole="button"
                 accessibilityLabel={`Stiker ${nameOf(ITEM_NAME, s)}`}
-                accessibilityState={{ selected: sticker === s }}
+                aria-selected={sticker === s}
                 onPress={() => { sfx('tap'); setSticker(sticker === s ? null : s); }}
                 style={[styles.sticker, shadow.card, { width: stickSize, height: stickSize }, sticker === s && styles.on]}
               >
@@ -200,7 +200,7 @@ export function Colouring({ page, onDone }: GameProps & { page: keyof typeof LIN
                 key={p}
                 accessibilityRole="button"
                 accessibilityLabel={`Warna ${nameOf(PAINT_NAME, p)}`}
-                accessibilityState={{ selected: c === p }}
+                aria-selected={c === p}
                 onPress={() => { sfx('tap'); setC(p); setSticker(null); if (tool === 'eraser') setTool('brush'); }}
                 hitSlop={4}
               >

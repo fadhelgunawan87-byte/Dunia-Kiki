@@ -19,6 +19,7 @@ const ok = (name, pass, info = '') => { results.push(`${pass ? 'PASS' : 'FAIL'} 
     await page.mouse.move(to.x, to.y, { steps: 12 }); await page.mouse.up();
     await page.waitForTimeout(700);
   }
+  const tap = async l => { const b = await box(l); await page.mouse.click(b.x, b.y); }; // draggables may be nudging
   const celebrated = async (ms = 8000) => { try { await page.getByText('Hore!').waitFor({ timeout: ms }); return true; } catch { return false; } };
   async function openGame(title) {
     await page.goto(URL);
@@ -78,6 +79,21 @@ const ok = (name, pass, info = '') => { results.push(`${pass ? 'PASS' : 'FAIL'} 
     ok('sort lunch -> celebration', await celebrated());
   }
 
+  // ---- tap to place, no dragging: tap a thing, then tap where it goes
+  await openGame('Makan Siang');
+  {
+    await tap('brokoli'); await page.waitForTimeout(300);
+    ok('tap: picking shows the drop spots', (await L('Taruh di tempat hijau').count()) > 0 && (await L('brokoli').getAttribute('aria-selected')) === 'true');
+    await page.screenshot({ path: `${OUT}/i-tap-picked.png` });
+    await L('Taruh di tempat merah').click(); await page.waitForTimeout(900);
+    ok('tap: wrong bin keeps it picked', (await L('brokoli').count()) > 0 && (await L('Taruh di tempat hijau').count()) > 0);
+    await L('Taruh di tempat hijau').click();
+    await L('brokoli').waitFor({ state: 'detached', timeout: 4000 }).catch(() => {});
+    ok('tap: right bin places it', (await L('brokoli').count()) === 0 && (await L('Taruh di tempat hijau').count()) === 0);
+    await tap('tomat'); await page.waitForTimeout(200); await tap('tomat'); await page.waitForTimeout(200);
+    ok('tap: tapping again puts it back', (await L('Taruh di tempat merah').count()) === 0);
+  }
+
   // ---- jigsaw 2x2: try each piece on each cell of the board
   await openGame('Puzzle Taman');
   {
@@ -91,6 +107,24 @@ const ok = (name, pass, info = '') => { results.push(`${pass ? 'PASS' : 'FAIL'} 
       for (const cell of cells) { if (!(await L(label).count())) break; await drag(await box(label), cell); }
     }
     ok('jigsaw solved -> celebration', await celebrated());
+  }
+
+  // ---- keyboard only: Enter picks a piece, Enter on a board cell places it
+  await openGame('Puzzle Taman');
+  {
+    ok('keyboard: pieces are in the Tab order', (await L('Potongan puzzle 1').evaluate(e => e.tabIndex)) === 0);
+    for (let i = 1; i <= 4; i++) {
+      const r = Math.floor((i - 1) / 2) + 1, c = ((i - 1) % 2) + 1;
+      await L(`Potongan puzzle ${i}`).focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(200);
+      if (i === 1) await page.screenshot({ path: `${OUT}/i-jigsaw-picked.png` });
+      await L(`Kotak baris ${r} kolom ${c}`).focus(); await page.keyboard.press('Enter');
+      await L(`Potongan puzzle ${i}`).waitFor({ state: 'detached', timeout: 4000 }).catch(() => {});
+    }
+    ok('keyboard: jigsaw solved with Enter only', await celebrated());
+    const replay = await L('Main lagi').boundingBox();
+    const home = await page.locator('[aria-label="Kembali ke menu"]').last().boundingBox();
+    ok('celebration: "Main lagi" is the big button', replay.width > home.width, `${replay.width} vs ${home.width}`);
+    await page.screenshot({ path: `${OUT}/i-celebration.png` });
   }
 
   // ---- bedtime: full routine
@@ -200,7 +234,8 @@ const ok = (name, pass, info = '') => { results.push(`${pass ? 'PASS' : 'FAIL'} 
     const n = words.findIndex(w => word.includes(` ${w} `)) + 1;
     const quick = await box(`Angka ${n}`); await page.mouse.click(quick.x, quick.y); await page.waitForTimeout(300);
     ok('gate: a quick tap does not open', await page.getByText('Untuk orang tua').count() > 0);
-    await L('Batal').click(); await page.waitForTimeout(300);
+    await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+    ok('gate: Escape closes it', await page.getByText('Untuk orang tua').count() === 0);
   }
   await openSettings();
   ok('gate: hold opens settings', await page.getByText('Batas waktu main').count() > 0);
@@ -229,6 +264,18 @@ const ok = (name, pass, info = '') => { results.push(`${pass ? 'PASS' : 'FAIL'} 
   const phone = await browser.newPage({ viewport: { width: 844, height: 390 } });
   await phone.goto(URL);
   const PL = l => phone.locator(`[aria-label="${l}"]`).first();
+  // title Kiki: does it move over ~1 s?
+  const kikiYs = async pg => {
+    const ys = new Set();
+    for (let i = 0; i < 7; i++) { ys.add(Math.round((await pg.locator('svg[width="260"]').first().boundingBox()).y)); await pg.waitForTimeout(150); }
+    return ys.size;
+  };
+  await PL('Ayo main').waitFor();
+  ok('motion on: title Kiki bounces', (await kikiYs(phone)) > 1);
+  const calm = await browser.newPage({ viewport: { width: 844, height: 390 }, reducedMotion: 'reduce' });
+  await calm.goto(URL); await calm.locator('[aria-label="Ayo main"]').waitFor(); await calm.waitForTimeout(300);
+  ok('reduced motion: title Kiki stays still', (await kikiYs(calm)) === 1);
+  await calm.close();
   await PL('Ayo main').click(); await PL('Halaman berikutnya').waitFor(); await phone.waitForTimeout(400);
   await phone.screenshot({ path: `${OUT}/p-hub.png` });
   await PL('Mewarnai Kiki').click(); await phone.waitForTimeout(900); await phone.screenshot({ path: `${OUT}/p-colouring.png` });
@@ -236,6 +283,12 @@ const ok = (name, pass, info = '') => { results.push(`${pass ? 'PASS' : 'FAIL'} 
   await PL('Dandan Kiki').click(); await phone.waitForTimeout(900); await phone.screenshot({ path: `${OUT}/p-dressup.png` });
   await PL('Kembali ke menu').click(); await PL('Halaman berikutnya').click(); await phone.waitForTimeout(300);
   await PL('Tebak Warna').click(); await phone.waitForTimeout(1200); await phone.screenshot({ path: `${OUT}/p-colours.png` });
+  await PL('Kembali ke menu').click(); await PL('Halaman berikutnya').waitFor();
+  for (let p = 0; p < 4 && !(await PL('Puzzle Malam').count()); p++) { await PL('Halaman berikutnya').click(); await phone.waitForTimeout(200); }
+  await PL('Puzzle Malam').click(); await phone.waitForTimeout(900);
+  const piece = await PL('Potongan puzzle 1').boundingBox();
+  ok('phone: 3x3 puzzle tray pieces are big enough', piece.width >= 90, `${Math.round(piece.width)}x${Math.round(piece.height)}`);
+  await phone.screenshot({ path: `${OUT}/p-jigsaw.png` });
 
   console.log(results.join('\n'));
   console.log('page errors:', errors.length, errors.slice(0, 5).join(' | '));

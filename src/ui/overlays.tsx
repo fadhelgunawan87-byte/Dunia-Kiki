@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Animated, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { Kiki, starPath } from '../art/Kiki';
 import { sfx, say } from '../sound';
 import { color, radius, shadow, text } from '../theme';
-import { IconButton, PrimaryButton, useBounce } from './kit';
+import { IconButton, PrimaryButton, useBounce, useReduceMotion } from './kit';
 
 // ---------- S17: celebration ----------
 
@@ -41,6 +41,7 @@ function Piece({ left, delay, size, c, star }: { left: number; delay: number; si
 
 export function Celebration({ onReplay, onExit }: { onReplay: () => void; onExit: () => void }) {
   const bounce = useBounce(true, 24, 600);
+  const still = useReduceMotion();
   const { height } = useWindowDimensions();
   useEffect(() => {
     sfx('success');
@@ -49,15 +50,15 @@ export function Celebration({ onReplay, onExit }: { onReplay: () => void; onExit
   }, []);
   return (
     <View style={[StyleSheet.absoluteFill, styles.dim]} accessibilityViewIsModal>
-      <Confetti />
+      {!still && <Confetti />}
       <View style={[styles.card, shadow.pop]}>
         <Animated.View style={{ transform: [{ translateY: bounce }] }}>
           <Kiki size={Math.min(180, height * 0.32)} mood="wow" />
         </Animated.View>
         <Text style={text('display')}>Hore!</Text>
-        <View style={styles.row}>
-          <IconButton icon="replay" label="Main lagi" onPress={onReplay} size={88} />
-          <IconButton icon="home" label="Kembali ke menu" onPress={onExit} size={88} bg={color.accent} tint={color['on-accent']} />
+        <View style={[styles.row, { alignItems: 'center' }]}>
+          <IconButton icon="home" label="Kembali ke menu" onPress={onExit} size={72} />
+          <IconButton icon="replay" label="Main lagi" onPress={onReplay} size={112} bg={color.accent} tint={color['on-accent']} />
         </View>
       </View>
     </View>
@@ -93,6 +94,14 @@ export function ParentGate({ onPass, onCancel }: { onPass: () => void; onCancel:
     });
   };
   const stop = () => { anim.current?.stop(); setHolding(null); progress.setValue(0); };
+
+  // Escape closes the gate on web, like any dialog
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onCancel(); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onCancel]);
 
   return (
     <View style={[StyleSheet.absoluteFill, styles.dim]} accessibilityViewIsModal>

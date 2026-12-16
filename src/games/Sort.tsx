@@ -6,7 +6,7 @@ import { Item, ItemId, ShapeHole } from '../art/items';
 import { findDrop, shuffle } from '../logic';
 import { praise, say } from '../sound';
 import { color } from '../theme';
-import { Draggable, useLayout, useWobble } from '../ui/kit';
+import { Draggable, DropSpot, useLayout, useWobble } from '../ui/kit';
 import { BIN_NAME, ITEM_NAME, nameOf } from '../names';
 import type { GameProps } from '../screens/Play';
 
@@ -68,6 +68,7 @@ export function Sort({ bins, items, onDone }: GameProps & { bins: readonly Bin[]
       {size.w > 0 && (
         <>
           {bins.map((b, k) => <BinView key={b.id} bin={b} x={binX(k)} y={binY} size={binSize} wobble={wobbles[k][0]} />)}
+          {bins.map((b, k) => <DropSpot key={`s${b.id}`} x={binX(k)} y={binY} w={binSize} h={binSize} label={`Taruh di tempat ${nameOf(BIN_NAME, b.id)}`} />)}
           {/* things already sorted sit on their bin, a little smaller */}
           {[...placed.entries()].map(([i, binId], n) => {
             const k = bins.findIndex(b => b.id === binId);

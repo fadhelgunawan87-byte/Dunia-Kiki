@@ -5,7 +5,7 @@ import { Acc, Hat, Kiki, Outfit, Shoes, Top } from '../art/Kiki';
 import { ClothingIcon, Item } from '../art/items';
 import { praise, say, sfx } from '../sound';
 import { color, radius, shadow } from '../theme';
-import { Draggable, IconButton, useLayout } from '../ui/kit';
+import { Draggable, DropSpot, IconButton, useLayout, useReduceMotion } from '../ui/kit';
 import { CLOTHES_NAME, nameOf } from '../names';
 import type { GameProps } from '../screens/Play';
 
@@ -27,11 +27,13 @@ const RAIN: Piece[] = [{ slot: 'top', kind: 'raincoat' }, { slot: 'shoes', kind:
 
 function Rain() {
   const y = useState(() => new Animated.Value(0))[0];
+  const still = useReduceMotion();
   useEffect(() => {
+    if (still) return;
     const a = Animated.loop(Animated.timing(y, { toValue: 1, duration: 700, easing: Easing.linear, useNativeDriver: false }));
     a.start();
     return () => a.stop();
-  }, [y]);
+  }, [y, still]);
   return (
     <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { transform: [{ translateY: y.interpolate({ inputRange: [0, 1], outputRange: [-60, 0] }) }] }]}>
       <Svg width="100%" height="120%">
@@ -84,6 +86,7 @@ export function DressUp({ variant, onDone }: GameProps & { variant: 'play' | 'ra
           <View accessibilityLabel="Kiki" pointerEvents="none" style={{ position: 'absolute', left: kx - kikiSize / 2, top: ky - kikiSize / 2, width: kikiSize, height: kikiSize }}>
             <Kiki size={kikiSize} outfit={outfit} mood={rain && !dressed ? 'sad' : 'happy'} />
           </View>
+          <DropSpot x={kx} y={ky} w={kikiSize * 0.8} h={kikiSize * 0.95} label="Pakaikan ke Kiki" />
           {!rain && (
             <View style={styles.tabs}>
               {(Object.keys(WARDROBE) as (keyof typeof WARDROBE)[]).map(t => (
@@ -91,7 +94,7 @@ export function DressUp({ variant, onDone }: GameProps & { variant: 'play' | 'ra
                   key={t}
                   accessibilityRole="button"
                   accessibilityLabel={{ hat: 'Topi', top: 'Baju', shoes: 'Sepatu', acc: 'Aksesori' }[t]}
-                  accessibilityState={{ selected: t === tab }}
+                  aria-selected={t === tab}
                   onPress={() => { sfx('tap'); setTab(t); }}
                   style={[styles.tab, shadow.card, { width: tabSize, height: tabSize }, t === tab && { borderColor: color.accent }]}
                 >

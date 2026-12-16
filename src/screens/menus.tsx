@@ -163,7 +163,7 @@ export function SearchScreen({ onOpen, onBack }: { onOpen: (a: Activity) => void
                 key={m}
                 accessibilityRole="button"
                 accessibilityLabel={MECHANICS[m].label}
-                accessibilityState={{ selected: on }}
+                aria-selected={on}
                 onPress={() => { sfx('tap'); setKind(m); setPage(0); }}
                 style={[styles.chip, { backgroundColor: color[MECHANICS[m].tile as keyof typeof color], borderColor: on ? color.accent : '#fff' }]}
               >
@@ -198,7 +198,7 @@ function FavouritePicker() {
               key={a.id}
               accessibilityRole="button"
               accessibilityLabel={on ? `Hapus ${a.title} dari favorit` : `Jadikan ${a.title} favorit`}
-              accessibilityState={{ selected: on }}
+              aria-selected={on}
               onPress={() => { sfx(on ? 'tap' : 'star'); toggleFavourite(a.id); }}
               style={[styles.opt, styles.favOpt, on && { borderColor: color['heart-on'] }]}
             >
@@ -248,7 +248,7 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
                   key={String(m)}
                   accessibilityRole="button"
                   accessibilityLabel={m ? `${m} menit` : 'Mati'}
-                  accessibilityState={{ selected: on }}
+                  aria-selected={on}
                   onPress={() => { sfx('tap'); setSettings({ timerMinutes: m }); startTimer(m); }}
                   style={[styles.opt, on && { backgroundColor: color.accent, borderColor: color.accent }]}
                 >

@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { byId } from '../activities';
 import { hush, music, say } from '../sound';
 import { color } from '../theme';
-import { Behind, IconButton } from '../ui/kit';
+import { Behind, IconButton, PickArea } from '../ui/kit';
 import { Celebration } from '../ui/overlays';
 import { Pairs } from '../games/Pairs';
 import { Jigsaw } from '../games/Jigsaw';
@@ -47,7 +47,7 @@ export function PlayScreen({ id, onExit }: { id: string; onExit: () => void }) {
   return (
     <View style={styles.fill}>
       <Behind hidden={done}>
-        <View key={round} style={styles.fill}>{game}</View>
+        <PickArea key={round}><View style={styles.fill}>{game}</View></PickArea>
         <View style={styles.topLeft} pointerEvents="box-none">
           <IconButton icon="home" label="Kembali ke menu" onPress={onExit} />
         </View>

@@ -6,7 +6,7 @@ import { Item, PAINT, PaintKey } from '../art/items';
 import { ropeAtFeet, ropePhase, shuffle } from '../logic';
 import { praise, say, sfx } from '../sound';
 import { color } from '../theme';
-import { useBounce, useLayout, useWobble } from '../ui/kit';
+import { useBounce, useLayout, useReduceMotion, useWobble } from '../ui/kit';
 import { COLOUR_NAME } from '../names';
 import type { GameProps } from '../screens/Play';
 
@@ -15,8 +15,8 @@ export function Stars({ n, total }: { n: number; total: number }) {
   return (
     <View style={styles.stars} pointerEvents="none" accessibilityLabel={`${n} dari ${total}`}>
       {Array.from({ length: total }, (_, i) => (
-        <Svg key={i} width={34} height={34} viewBox="0 0 20 20">
-          <Path d={starPath(10, 10, 9.5, 4)} fill={i < n ? '#ffd23f' : 'rgba(255,255,255,.6)'} stroke={i < n ? '#e0a800' : 'rgba(43,33,64,.2)'} strokeWidth={1.2} />
+        <Svg key={i} width={40} height={40} viewBox="0 0 20 20">
+          <Path d={i < n ? starPath(10, 10, 9.2, 4) : starPath(10, 10, 7.2, 3.2)} fill={i < n ? '#ffd23f' : 'rgba(255,255,255,.85)'} stroke={color.text} strokeOpacity={i < n ? 1 : 0.7} strokeWidth={1.4} strokeLinejoin="round" />
         </Svg>
       ))}
     </View>
@@ -68,6 +68,7 @@ function Bubble({ b, h, onGone, onPop }: { b: B; h: number; onGone: () => void; 
   const pop = useState(() => new Animated.Value(0))[0];
   const sway = useState(() => new Animated.Value(0))[0];
   const done = useRef(false);
+  const still = useReduceMotion();
   useEffect(() => {
     const rise = Animated.timing(y, { toValue: -b.r * 2, duration: b.dur, easing: Easing.linear, useNativeDriver: false });
     rise.start(({ finished }) => finished && !done.current && onGone());
@@ -75,7 +76,7 @@ function Bubble({ b, h, onGone, onPop }: { b: B; h: number; onGone: () => void; 
       Animated.timing(sway, { toValue: 1, duration: 900, useNativeDriver: false }),
       Animated.timing(sway, { toValue: -1, duration: 900, useNativeDriver: false }),
     ]));
-    s.start();
+    if (!still) s.start();
     return () => { rise.stop(); s.stop(); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const tap = () => {

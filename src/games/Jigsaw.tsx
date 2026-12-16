@@ -5,7 +5,7 @@ import { SCENES } from '../art/scenes';
 import { jigsawEdges, mulberry32, pieceSides, piecePath, shuffle } from '../logic';
 import { praise } from '../sound';
 import { color, radius } from '../theme';
-import { Draggable, useLayout } from '../ui/kit';
+import { Draggable, DropSpot, useLayout } from '../ui/kit';
 import type { GameProps } from '../screens/Play';
 
 // S11: drag pieces with real knobs onto a faint copy of the picture.
@@ -54,10 +54,12 @@ export function Jigsaw({ scene, cols, rows, seed, onDone }: GameProps & { scene:
   const s = boardW / SW;
   const bx = 40 + (size.w * 0.6 - 40 - boardW) / 2;
   const by = (size.h - SH * s) / 2 + 20;
-  const trayX = size.w * 0.62, trayW = size.w * 0.36;
-  const trayCols = n > 4 ? 2 : 1;
+  const trayX = bx + boardW + 24, trayW = size.w - trayX - 16;
+  // tray: the column count that gives the biggest pieces, up to full size
+  const fit = (cols: number) => Math.min(1, (size.h - 140) / Math.ceil(n / cols) / ((ch + 2 * m) * s), trayW / cols / ((cw + 2 * m) * s));
+  const trayCols = [1, 2, 3].reduce((a, b) => (fit(b) > fit(a) ? b : a));
   const trayRows = Math.ceil(n / trayCols);
-  const rest = Math.min(0.75, (size.h - 140) / trayRows / ((ch + 2 * m) * s), trayW / trayCols / ((cw + 2 * m) * s));
+  const rest = fit(trayCols);
 
   return (
     <View style={styles.fill} onLayout={onLayout}>
@@ -73,6 +75,16 @@ export function Jigsaw({ scene, cols, rows, seed, onDone }: GameProps & { scene:
             <View key={`p${p.i}`} pointerEvents="none" style={{ position: 'absolute', left: bx + (p.c * cw - m) * s, top: by + (p.r * ch - m) * s }}>
               {placed.size < n && <PieceSvg scene={scene} r={p.r} c={p.c} cw={cw} ch={ch} m={m} path={p.path} s={s} clip={`jp-${scene}-${p.i}`} />}
             </View>
+          ))}
+          {pieces.filter(p => !placed.has(p.i)).map(p => (
+            <DropSpot
+              key={`s${p.i}`}
+              x={bx + (p.c + 0.5) * cw * s}
+              y={by + (p.r + 0.5) * ch * s}
+              w={cw * s}
+              h={ch * s}
+              label={`Kotak baris ${p.r + 1} kolom ${p.c + 1}`}
+            />
           ))}
           {order.map((idx, k) => {
             const p = pieces[idx];

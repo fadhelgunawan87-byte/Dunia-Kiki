@@ -4,7 +4,7 @@ import Svg, { Path, Rect } from 'react-native-svg';
 import { Kiki, Outfit, starPath } from '../art/Kiki';
 import { ClothingIcon, Item } from '../art/items';
 import { praise, say, sfx } from '../sound';
-import { Draggable, useBounce, useLayout } from '../ui/kit';
+import { Draggable, DropSpot, useBounce, useLayout } from '../ui/kit';
 import type { GameProps } from '../screens/Play';
 import { Stars } from './Motor';
 
@@ -77,6 +77,7 @@ export function Bedtime({ onDone }: GameProps) {
           <View accessibilityLabel="Kiki" pointerEvents="none" style={{ position: 'absolute', left: kx - kikiSize / 2, top: ky - kikiSize / 2, width: kikiSize, height: kikiSize }}>
             <Kiki size={kikiSize} mood={dark || step === 'light' ? 'sleepy' : 'happy'} outfit={outfit} bubbles={bubbles} />
           </View>
+          <DropSpot x={kx} y={ky} w={kikiSize * 0.8} h={kikiSize * 0.95} label="Berikan ke Kiki" />
 
           {!busy && step === 'bath' && dragStep('Spons', <Item id="sponge" size={itemSize} />, () => {
             sfx('splash');
