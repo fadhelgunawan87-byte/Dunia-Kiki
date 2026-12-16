@@ -72,6 +72,10 @@ export function DressUp({ variant, onDone }: GameProps & { variant: 'play' | 'ra
   const top = rain ? 84 : 250, bottom = size.h - itemSize - 32;
   const kikiSize = tall ? Math.min(size.w - 48, bottom - top) : Math.min(size.h * 0.62, 340);
   const kx = tall ? size.w / 2 : size.w * (rain ? 0.4 : 0.5), ky = tall ? (top + bottom) / 2 : size.h * 0.47;
+  // landscape: on short phones the clothes row reaches up beside Selesai (tools end at y 90 + 64 + 14 + 80 = 248),
+  // so the row moves left until it ends 12px before the tools column (80 wide, 16 from the edge)
+  const span = tray.length * itemSize + (tray.length - 1) * 24;
+  const trayX = size.h - 16 - itemSize < 248 + 8 ? Math.min(size.w / 2, size.w - 108 - span / 2) : size.w / 2;
 
   const wear = (p: Piece) => {
     sfx('snap');
@@ -118,7 +122,7 @@ export function DressUp({ variant, onDone }: GameProps & { variant: 'play' | 'ra
           )}
           {tray.map((p, k) => {
             const slot = rain ? RAIN.indexOf(p) : k, count = rain ? RAIN.length : tray.length; // rain: fixed places, so nothing jumps
-            const x = tall ? size.w / 2 + (slot - (count - 1) / 2) * (itemSize + 12) : rain ? size.w * 0.8 : size.w / 2 + (k - (tray.length - 1) / 2) * (itemSize + 24);
+            const x = tall ? size.w / 2 + (slot - (count - 1) / 2) * (itemSize + 12) : rain ? size.w * 0.8 : trayX + (k - (tray.length - 1) / 2) * (itemSize + 24);
             const y = rain && !tall ? size.h * (0.25 + slot * 0.25) : size.h - itemSize / 2 - 16;
             return (
               <Draggable

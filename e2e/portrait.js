@@ -31,7 +31,7 @@ const audit = page => page.evaluate(() => {
     const a = els[i], b = els[j];
     if (a.e.contains(b.e) || b.e.contains(a.e)) continue;
     const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left), h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
-    if (w > 2 && h > 2 && w * h > 0.05 * Math.min(a.r.width * a.r.height, b.r.width * b.r.height)) overlap.push(`${a.l} / ${b.l}`);
+    if (w > 2 && h > 2) overlap.push(`${a.l} / ${b.l} ${Math.round(w)}x${Math.round(h)}`);
   }
   return { off, overlap };
 });

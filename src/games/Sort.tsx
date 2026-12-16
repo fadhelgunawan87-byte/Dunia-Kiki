@@ -62,6 +62,8 @@ export function Sort({ bins, items, onDone }: GameProps & { bins: readonly Bin[]
   const binSize = tall ? Math.min((size.w - 32) / bins.length - 12, size.h * 0.22, 220) : Math.min(size.w / (bins.length + 1), size.h * 0.36, 220);
   const itemSize = tall ? Math.min(120, (size.w - 32) / 3 - 24, size.h * 0.12) : Math.min(size.w / (items.length + 2), size.h * 0.2, 120);
   const binY = size.h - binSize / 2 - 24;
+  // landscape: spread the things from 88px in from each side (the top buttons end at 80), so none sits under one
+  const pad = 88 + itemSize / 2, step = items.length > 1 ? (size.w - 2 * pad) / (items.length - 1) : 0;
   const binX = (k: number) => (tall ? 16 + ((size.w - 32) / bins.length) * (k + 0.5) : (size.w / (bins.length + 1)) * (k + 1));
   const targets = bins.map((b, k) => ({ id: b.id, x: binX(k), y: binY, accepts: b.accepts }));
 
@@ -84,7 +86,7 @@ export function Sort({ bins, items, onDone }: GameProps & { bins: readonly Bin[]
           })}
           {order.map(({ id, i }, k) => {
             if (placed.has(i)) return null;
-            const x = tall ? 16 + ((size.w - 32) / 3) * ((k % 3) + 0.5) : (size.w / (order.length + 1)) * (k + 1);
+            const x = tall ? 16 + ((size.w - 32) / 3) * ((k % 3) + 0.5) : items.length > 1 ? pad + step * k : size.w / 2;
             const y = tall ? 130 + Math.floor(k / 3) * (itemSize + 28) + itemSize / 2 : 110 + (k % 2) * Math.min(80, size.h * 0.12);
             return (
               <Draggable
