@@ -60,11 +60,14 @@ export function DressUp({ variant, onDone }: GameProps & { variant: 'play' | 'ra
     return () => clearTimeout(t);
   }, [dressed, onDone]);
 
-  const kikiSize = Math.min(size.h * 0.62, 340);
-  const kx = size.w * (rain ? 0.4 : 0.5), ky = size.h * 0.47;
+  const tall = size.h > size.w;
   const tray: Piece[] = rain ? RAIN.filter(p => (outfit as Record<string, string | undefined>)[p.slot] !== p.kind) : WARDROBE[tab].map(kind => ({ slot: tab, kind }));
-  const itemSize = Math.min(110, size.h * 0.2);
-  const tabSize = Math.max(48, Math.min(76, (size.h - 110) / 4 - 14));
+  const itemSize = tall ? Math.min(110, (size.w - 32) / (rain ? 3 : tray.length) - 12) : Math.min(110, size.h * 0.2);
+  const tabSize = tall ? Math.max(44, Math.min(64, (size.w - 158) / 4)) : Math.max(48, Math.min(76, (size.h - 110) / 4 - 14));
+  // upright: tabs across the top, clothes in a row at the bottom, Kiki as big as fits in between
+  const top = rain ? 84 : 250, bottom = size.h - itemSize - 32;
+  const kikiSize = tall ? Math.min(size.w - 48, bottom - top) : Math.min(size.h * 0.62, 340);
+  const kx = tall ? size.w / 2 : size.w * (rain ? 0.4 : 0.5), ky = tall ? (top + bottom) / 2 : size.h * 0.47;
 
   const wear = (p: Piece) => {
     sfx('snap');
@@ -88,7 +91,7 @@ export function DressUp({ variant, onDone }: GameProps & { variant: 'play' | 'ra
           </View>
           <DropSpot x={kx} y={ky} w={kikiSize * 0.8} h={kikiSize * 0.95} label="Pakaikan ke Kiki" />
           {!rain && (
-            <View style={styles.tabs}>
+            <View style={[styles.tabs, tall && styles.tabsTall]}>
               {(Object.keys(WARDROBE) as (keyof typeof WARDROBE)[]).map(t => (
                 <Pressable
                   key={t}
@@ -104,14 +107,15 @@ export function DressUp({ variant, onDone }: GameProps & { variant: 'play' | 'ra
             </View>
           )}
           {!rain && (
-            <View style={styles.tools}>
+            <View style={[styles.tools, tall && { top: 84 }]}>
               <IconButton icon="undo" label="Lepas semua" onPress={() => setOutfit({})} />
               <IconButton icon="check" label="Selesai" onPress={onDone} size={80} bg={color.accent} tint={color['on-accent']} />
             </View>
           )}
           {tray.map((p, k) => {
-            const x = rain ? size.w * 0.8 : size.w / 2 + (k - (tray.length - 1) / 2) * (itemSize + 24);
-            const y = rain ? size.h * (0.25 + RAIN.indexOf(p) * 0.25) : size.h - itemSize / 2 - 16;
+            const slot = rain ? RAIN.indexOf(p) : k, count = rain ? RAIN.length : tray.length; // rain: fixed places, so nothing jumps
+            const x = tall ? size.w / 2 + (slot - (count - 1) / 2) * (itemSize + 12) : rain ? size.w * 0.8 : size.w / 2 + (k - (tray.length - 1) / 2) * (itemSize + 24);
+            const y = rain && !tall ? size.h * (0.25 + slot * 0.25) : size.h - itemSize / 2 - 16;
             return (
               <Draggable
                 key={`${tab}-${p.kind}`}
@@ -137,6 +141,7 @@ export function DressUp({ variant, onDone }: GameProps & { variant: 'play' | 'ra
 const styles = StyleSheet.create({
   fill: { flex: 1, overflow: 'hidden' },
   tabs: { position: 'absolute', left: 16, top: 90, gap: 14 },
+  tabsTall: { top: 84, flexDirection: 'row', gap: 10 },
   tab: { borderRadius: radius.md, backgroundColor: color.surface, alignItems: 'center', justifyContent: 'center', borderWidth: 4, borderColor: '#fff' },
   tools: { position: 'absolute', right: 16, top: 90, gap: 14, alignItems: 'center' },
   slot: { flex: 1, borderRadius: radius.md, backgroundColor: 'rgba(255,255,255,.85)', alignItems: 'center', justifyContent: 'center' },

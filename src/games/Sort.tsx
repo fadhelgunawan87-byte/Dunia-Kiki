@@ -57,10 +57,12 @@ export function Sort({ bins, items, onDone }: GameProps & { bins: readonly Bin[]
     }
   }, [placed, items.length, onDone]);
 
-  const binSize = Math.min(size.w / (bins.length + 1), size.h * 0.36, 220);
-  const itemSize = Math.min(size.w / (items.length + 2), size.h * 0.2, 120);
+  // landscape: things in a row along the top; upright: in rows of three, bins across the bottom
+  const tall = size.h > size.w;
+  const binSize = tall ? Math.min((size.w - 32) / bins.length - 12, size.h * 0.22, 220) : Math.min(size.w / (bins.length + 1), size.h * 0.36, 220);
+  const itemSize = tall ? Math.min(120, (size.w - 32) / 3 - 24, size.h * 0.12) : Math.min(size.w / (items.length + 2), size.h * 0.2, 120);
   const binY = size.h - binSize / 2 - 24;
-  const binX = (k: number) => (size.w / (bins.length + 1)) * (k + 1);
+  const binX = (k: number) => (tall ? 16 + ((size.w - 32) / bins.length) * (k + 0.5) : (size.w / (bins.length + 1)) * (k + 1));
   const targets = bins.map((b, k) => ({ id: b.id, x: binX(k), y: binY, accepts: b.accepts }));
 
   return (
@@ -82,8 +84,8 @@ export function Sort({ bins, items, onDone }: GameProps & { bins: readonly Bin[]
           })}
           {order.map(({ id, i }, k) => {
             if (placed.has(i)) return null;
-            const x = (size.w / (order.length + 1)) * (k + 1);
-            const y = 110 + (k % 2) * Math.min(80, size.h * 0.12);
+            const x = tall ? 16 + ((size.w - 32) / 3) * ((k % 3) + 0.5) : (size.w / (order.length + 1)) * (k + 1);
+            const y = tall ? 130 + Math.floor(k / 3) * (itemSize + 28) + itemSize / 2 : 110 + (k % 2) * Math.min(80, size.h * 0.12);
             return (
               <Draggable
                 key={`d${i}`}

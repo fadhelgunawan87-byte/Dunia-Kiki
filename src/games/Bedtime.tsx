@@ -37,9 +37,13 @@ export function Bedtime({ onDone }: GameProps) {
     return () => clearTimeout(t);
   }, [step, onDone]);
 
-  const kikiSize = Math.min(size.h * 0.55, 300);
-  const kx = size.w * 0.38, ky = size.h * 0.55;
-  const itemX = size.w * 0.78, itemY = size.h * 0.55, itemSize = Math.min(150, size.h * 0.28);
+  // upright, the width is what limits Kiki and the thing to drag
+  const tall = size.h > size.w;
+  const kikiSize = Math.min(size.h * 0.55, 300, size.w * 0.6);
+  const kx = size.w * (tall ? 0.34 : 0.38), ky = size.h * 0.55;
+  // portrait: window sits below the stars row
+  const winY = tall ? 140 : size.h * 0.12, winH = size.h * (tall ? 0.14 : 0.26);
+  const itemX = size.w * (tall ? 0.8 : 0.78), itemY = size.h * 0.55, itemSize = Math.min(150, size.h * 0.28, size.w * 0.3);
   const near = (p: { x: number; y: number }) => Math.hypot(p.x - kx, p.y - ky) < kikiSize * 0.55;
   const dark = step === 'night';
 
@@ -64,9 +68,9 @@ export function Bedtime({ onDone }: GameProps) {
         <>
           <Svg style={StyleSheet.absoluteFill} width={size.w} height={size.h} pointerEvents="none">
             {/* window with the moon, the bed */}
-            <Rect x={size.w * 0.06} y={size.h * 0.12} width={size.w * 0.16} height={size.h * 0.26} rx={10} fill={dark ? '#0d0c24' : '#2d2a6e'} stroke="#fff" strokeWidth={6} />
-            <Path d={starPath(size.w * 0.11, size.h * 0.2, 9, 4)} fill="#fee440" />
-            <Path d={starPath(size.w * 0.18, size.h * 0.3, 6, 3)} fill="#fee440" />
+            <Rect x={size.w * 0.06} y={winY} width={size.w * 0.16} height={winH} rx={10} fill={dark ? '#0d0c24' : '#2d2a6e'} stroke="#fff" strokeWidth={6} />
+            <Path d={starPath(size.w * 0.11, winY + winH * 0.3, 9, 4)} fill="#fee440" />
+            <Path d={starPath(size.w * 0.18, winY + winH * 0.7, 6, 3)} fill="#fee440" />
             <Rect x={0} y={size.h * 0.82} width={size.w} height={size.h * 0.18} fill={dark ? '#2a2850' : '#9d8ce0'} />
             <Rect x={kx - kikiSize * 0.75} y={ky + kikiSize * 0.25} width={kikiSize * 1.5} height={kikiSize * 0.32} rx={16} fill={dark ? '#3d3b6e' : '#ff9fb2'} />
             <Rect x={kx - kikiSize * 0.8} y={ky + kikiSize * 0.05} width={kikiSize * 0.18} height={kikiSize * 0.55} rx={10} fill={dark ? '#4a3f35' : '#b5835a'} />

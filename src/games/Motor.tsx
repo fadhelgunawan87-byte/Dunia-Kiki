@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Easing, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Ellipse, Path, Rect } from 'react-native-svg';
 import { Kiki, starPath } from '../art/Kiki';
 import { Item, PAINT, PaintKey } from '../art/items';
@@ -12,10 +12,15 @@ import type { GameProps } from '../screens/Play';
 
 /** Progress as stars along the top. */
 export function Stars({ n, total }: { n: number; total: number }) {
+  // landscape: one row between the top buttons; upright: under them, in two rows when there are many
+  const { width, height } = useWindowDimensions();
+  const tall = height > width;
+  const perRow = tall && total > 8 ? Math.ceil(total / 2) : total;
+  const s = Math.max(20, Math.min(40, Math.floor((width - (tall ? 32 : 200)) / perRow - 5)));
   return (
-    <View style={styles.stars} pointerEvents="none" accessibilityLabel={`${n} dari ${total}`}>
+    <View style={[styles.stars, tall && styles.starsTall]} pointerEvents="none" accessibilityLabel={`${n} dari ${total}`}>
       {Array.from({ length: total }, (_, i) => (
-        <Svg key={i} width={40} height={40} viewBox="0 0 20 20">
+        <Svg key={i} width={s} height={s} viewBox="0 0 20 20">
           <Path d={i < n ? starPath(10, 10, 9.2, 4) : starPath(10, 10, 7.2, 3.2)} fill={i < n ? '#ffd23f' : 'rgba(255,255,255,.85)'} stroke={color.text} strokeOpacity={i < n ? 1 : 0.7} strokeWidth={1.4} strokeLinejoin="round" />
         </Svg>
       ))}
@@ -225,8 +230,9 @@ export function Colours({ rounds, onDone }: GameProps & { rounds: number }) {
   const cur = plan[Math.min(round, plan.length - 1)];
   const [size, onLayout] = useLayout();
   const float = useBounce(true, 6, 1600);
-  const kiki = Math.max(90, Math.min(200, size.h * 0.3));
-  const blob = Math.max(90, Math.min(190, size.h * 0.42, (size.w - kiki - 160) / 3 - 30));
+  const tall = size.h > size.w;
+  const kiki = tall ? Math.max(90, Math.min(170, size.w * 0.42)) : Math.max(90, Math.min(200, size.h * 0.3));
+  const blob = tall ? Math.min(150, (size.w - 72) / 3) : Math.max(90, Math.min(190, size.h * 0.42, (size.w - kiki - 160) / 3 - 30));
 
   useEffect(() => {
     if (round >= rounds) { onDone(); return; }
@@ -249,9 +255,9 @@ export function Colours({ rounds, onDone }: GameProps & { rounds: number }) {
   };
 
   return (
-    <View style={[styles.fill, styles.center, { backgroundColor: '#fff4e0' }]} onLayout={onLayout}>
+    <View style={[styles.fill, styles.center, { backgroundColor: '#fff4e0' }, tall && { justifyContent: 'flex-start', paddingTop: 150 }]} onLayout={onLayout}>
       <Stars n={round} total={rounds} />
-      {size.w > 0 && <View style={{ flexDirection: 'row', gap: 30, paddingLeft: kiki + 40 }}>
+      {size.w > 0 && <View style={{ flexDirection: 'row', gap: tall ? 20 : 30, paddingLeft: tall ? 0 : kiki + 40 }}>
         {cur.options.map((c, k) => (
           <Animated.View key={`${round}-${c}`} style={{ transform: [{ rotate: wob[k][0] }] }}>
             <Pressable accessibilityRole="button" accessibilityLabel={`Warna ${COLOUR_NAME[c]}`} onPress={() => pick(c, k)} style={({ pressed }) => pressed && { transform: [{ scale: 0.92 }] }}>
@@ -286,4 +292,5 @@ const styles = StyleSheet.create({
   fill: { flex: 1, overflow: 'hidden' },
   center: { alignItems: 'center', justifyContent: 'center' },
   stars: { position: 'absolute', top: 22, left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', gap: 4, zIndex: 5 },
+  starsTall: { top: 84, flexWrap: 'wrap', paddingHorizontal: 16 },
 });

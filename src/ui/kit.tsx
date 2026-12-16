@@ -1,5 +1,5 @@
 import { ComponentRef, createContext, ReactNode, useContext, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
-import { AccessibilityInfo, Animated, LayoutChangeEvent, PanResponder, Platform, Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
+import { AccessibilityInfo, Animated, LayoutChangeEvent, PanResponder, Platform, Pressable, StyleProp, StyleSheet, Text, useWindowDimensions, View, ViewStyle } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { sfx } from '../sound';
 import { color, radius, shadow, text, touch } from '../theme';
@@ -87,11 +87,18 @@ export function PrimaryButton({ label, onPress, icon, style }: { label: string; 
 }
 
 export function Banner({ label }: { label: string }) {
+  const narrow = useWindowDimensions().width < 600;
   return (
-    <View style={styles.banner}>
-      <Text style={text('xl', color['on-accent'])}>{label}</Text>
+    <View style={[styles.banner, narrow && { paddingHorizontal: 20 }]}>
+      <Text style={text(narrow ? 'lg' : 'xl', color['on-accent'])}>{label}</Text>
     </View>
   );
+}
+
+/** Screen taller than wide: a phone held upright. Only on web; the app itself is locked to landscape. */
+export function useTall() {
+  const { width, height } = useWindowDimensions();
+  return height > width;
 }
 
 // ---------- layout ----------

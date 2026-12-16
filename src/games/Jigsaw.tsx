@@ -49,15 +49,18 @@ export function Jigsaw({ scene, cols, rows, seed, onDone }: GameProps & { scene:
     }
   }, [placed, n, onDone]);
 
-  // board on the left, tray on the right
-  const boardW = Math.min(size.w * 0.58, (size.h - 140) * 1.5);
+  // board on the left, tray on the right; upright: board on top, tray under it
+  const tall = size.h > size.w;
+  const boardW = tall ? Math.min(size.w - 32, size.h * 0.42 * 1.5) : Math.min(size.w * 0.58, (size.h - 140) * 1.5);
   const s = boardW / SW;
-  const bx = 40 + (size.w * 0.6 - 40 - boardW) / 2;
-  const by = (size.h - SH * s) / 2 + 20;
-  const trayX = bx + boardW + 24, trayW = size.w - trayX - 16;
+  const bx = tall ? (size.w - boardW) / 2 : 40 + (size.w * 0.6 - 40 - boardW) / 2;
+  const by = tall ? 92 : (size.h - SH * s) / 2 + 20;
+  const tray = tall
+    ? { x: 16, y: by + SH * s + 24, w: size.w - 32, h: size.h - (by + SH * s + 24) - 16 }
+    : { x: bx + boardW + 24, y: 90, w: size.w - (bx + boardW + 24) - 16, h: size.h - 120 };
   // tray: the column count that gives the biggest pieces, up to full size
-  const fit = (cols: number) => Math.min(1, (size.h - 140) / Math.ceil(n / cols) / ((ch + 2 * m) * s), trayW / cols / ((cw + 2 * m) * s));
-  const trayCols = [1, 2, 3].reduce((a, b) => (fit(b) > fit(a) ? b : a));
+  const fit = (cols: number) => Math.min(1, (tray.h - 20) / Math.ceil(n / cols) / ((ch + 2 * m) * s), tray.w / cols / ((cw + 2 * m) * s));
+  const trayCols = [1, 2, 3, 4].reduce((a, b) => (fit(b) > fit(a) ? b : a));
   const trayRows = Math.ceil(n / trayCols);
   const rest = fit(trayCols);
 
@@ -90,8 +93,8 @@ export function Jigsaw({ scene, cols, rows, seed, onDone }: GameProps & { scene:
             const p = pieces[idx];
             if (placed.has(p.i)) return null;
             const tc = k % trayCols, tr = Math.floor(k / trayCols);
-            const hx = trayX + (trayW / trayCols) * (tc + 0.5);
-            const hy = 90 + ((size.h - 120) / trayRows) * (tr + 0.5);
+            const hx = tray.x + (tray.w / trayCols) * (tc + 0.5);
+            const hy = tray.y + (tray.h / trayRows) * (tr + 0.5);
             const tx = bx + (p.c * cw + cw / 2) * s, ty = by + (p.r * ch + ch / 2) * s;
             return (
               <Draggable

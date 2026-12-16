@@ -1,0 +1,83 @@
+const { chromium } = require('playwright');
+// Phone held upright (web only: the app is locked to landscape). After "Tetap main tegak", every screen and
+// one game per kind: no control off-screen, no two controls on top of each other. Run like interact.js.
+const OUT = process.env.SHOTS || 'e2e-shots';
+const URL = process.env.URL || 'http://localhost:8090/';
+const SIZES = (process.env.SIZES || '390x844,360x640').split(',').map(s => s.split('x').map(Number));
+const GAMES = ['Pasangan Hewan', 'Puzzle Taman', 'Puzzle Malam', 'Mewarnai Kiki', 'Makan Siang', 'Rapikan Mainan', 'Kancing',
+  'Gelembung', 'Lompat Tali', 'Tebak Warna', 'Bobok Kiki', 'Kiki dan Hujan', 'Dandan Kiki'];
+require('fs').mkdirSync(OUT, { recursive: true });
+const results = [];
+const ok = (name, pass, info = '') => { results.push(`${pass ? 'PASS' : 'FAIL'} ${name} ${info}`); };
+
+/** Controls (buttons, progress stars) that are off-screen or overlap each other. Bubbles float freely, so they are left out. */
+const audit = page => page.evaluate(() => {
+  const els = [...document.querySelectorAll('[role="button"], [aria-label$=" dari 5"], [aria-label*=" dari "]')]
+    .filter(e => !e.closest('[inert]') && e.getAttribute('aria-label') !== 'Gelembung')
+    .map(e => ({ e, l: e.getAttribute('aria-label') || e.textContent.slice(0, 20), r: e.getBoundingClientRect() }))
+    .filter(x => x.r.width > 1 && x.r.height > 1 && x.r.width * x.r.height < 0.5 * innerWidth * innerHeight); // not a whole-screen tap area
+  const W = innerWidth, H = innerHeight;
+  const scrolls = e => { for (let p = e.parentElement; p; p = p.parentElement) { const s = getComputedStyle(p); if (/auto|scroll/.test(s.overflowX + s.overflowY) && (p.scrollWidth > p.clientWidth || p.scrollHeight > p.clientHeight)) return true; } return false; };
+  const off = els.filter(({ e, r }) => !scrolls(e) && (r.left < -1 || r.top < -1 || r.right > W + 1 || r.bottom > H + 1)).map(x => x.l);
+  const overlap = [];
+  for (let i = 0; i < els.length; i++) for (let j = i + 1; j < els.length; j++) {
+    const a = els[i], b = els[j];
+    if (a.e.contains(b.e) || b.e.contains(a.e)) continue;
+    const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left), h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+    if (w > 2 && h > 2 && w * h > 0.05 * Math.min(a.r.width * a.r.height, b.r.width * b.r.height)) overlap.push(`${a.l} / ${b.l}`);
+  }
+  return { off, overlap };
+});
+
+(async () => {
+  const browser = await chromium.launch();
+  for (const [w, h] of SIZES) {
+    const page = await browser.newPage({ viewport: { width: w, height: h }, hasTouch: true });
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    const L = l => page.locator(`[aria-label="${l}"]`).first();
+    const check = async name => {
+      await page.waitForTimeout(250);
+      const { off, overlap } = await audit(page);
+      ok(`${w}x${h} ${name}: nothing off-screen`, off.length === 0, off.join(', '));
+      ok(`${w}x${h} ${name}: nothing overlaps`, overlap.length === 0, overlap.join(', '));
+      await page.screenshot({ path: `${OUT}/pt-${w}x${h}-${name.replace(/ /g, '_')}.png` });
+    };
+    const start = async () => { await page.goto(URL); await L('Tetap main tegak').click(); await L('Ayo main').waitFor(); };
+    const toGame = async title => {
+      for (let p = 0; p < 8 && !(await L(title).count()); p++) { await L('Halaman berikutnya').click(); await page.waitForTimeout(150); }
+      await L(title).click(); await L('Dengar petunjuk').waitFor(); await page.waitForTimeout(1000);
+    };
+
+    await start();
+    await check('title');
+    await L('Ayo main').click(); await L('Halaman berikutnya').waitFor();
+    await check('hub');
+    await L('Favoritku').click(); await page.waitForTimeout(200); await check('favourites'); await L('Kembali').click();
+    await L('Cari permainan').click(); await page.waitForTimeout(200); await check('search'); await L('Kembali').click();
+    await L('Pengaturan orang tua').click(); await page.getByText('Untuk orang tua').waitFor(); await check('gate');
+    {
+      const word = await page.locator('text=/Tekan dan tahan angka/').innerText();
+      const n = ['SATU', 'DUA', 'TIGA', 'EMPAT', 'LIMA', 'ENAM', 'TUJUH', 'DELAPAN', 'SEMBILAN'].findIndex(x => word.includes(` ${x} `)) + 1;
+      const b = await L(`Angka ${n}`).boundingBox();
+      await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.waitForTimeout(2300); await page.mouse.up();
+      await page.getByText('Batas waktu main').waitFor();
+      await check('settings');
+      await L('Kembali').click(); await L('Halaman berikutnya').waitFor();
+    }
+    for (const g of GAMES) {
+      await toGame(g);
+      await check(g);
+      if (g === 'Dandan Kiki') { await L('Selesai').click(); await page.getByText('Hore!').waitFor(); await check('celebration'); }
+      await page.locator('[aria-label="Kembali ke menu"]').last().click(); await L('Halaman berikutnya').waitFor();
+    }
+    await page.evaluate(() => localStorage.setItem('timer', JSON.stringify({ endsAt: Date.now() - 1000 })));
+    await page.goto(URL); await L('Tetap main tegak').click();
+    await page.getByText('Waktunya istirahat!').waitFor();
+    await check('time up');
+    ok(`${w}x${h} page errors`, errors.length === 0, errors.slice(0, 3).join(' | '));
+    await page.close();
+  }
+  console.log(results.join('\n'));
+  await browser.close();
+})().catch(e => { console.log(results.join('\n')); console.error('CRASH', e.message.split('\n').slice(0, 4).join(' ')); process.exit(1); });

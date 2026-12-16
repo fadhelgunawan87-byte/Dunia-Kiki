@@ -19,9 +19,12 @@ export function Pairs({ set, pairs, onDone }: GameProps & { set: readonly ItemId
   const [size, onLayout] = useLayout();
   const busy = useRef(false);
 
-  const { cols, rows } = gridFor(deck.length);
+  // upright: the grid turns on its side, and the room left for the top buttons moves from the sides to the top
+  const tall = size.h > size.w;
+  const g = gridFor(deck.length);
+  const { cols, rows } = tall ? { cols: g.rows, rows: g.cols } : g;
   const gap = 16;
-  const cardH = Math.min((size.h - 120 - gap * (rows - 1)) / rows, ((size.w - 200 - gap * (cols - 1)) / cols) * 1.25);
+  const cardH = Math.min((size.h - (tall ? 200 : 120) - gap * (rows - 1)) / rows, ((size.w - (tall ? 32 : 200) - gap * (cols - 1)) / cols) * 1.25);
   const cardW = cardH / 1.25;
 
   useEffect(() => {
