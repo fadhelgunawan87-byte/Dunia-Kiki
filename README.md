@@ -49,7 +49,6 @@ npx expo lint
 
 ## Folder lain
 
-- `replica/`: riset dan rencana (peta recon, matriks fitur, arsitektur, design tokens). Screenshot app asli sengaja tidak disimpan di sini.
 - `e2e/`: tes Playwright untuk build web. Jalankan `npm run build:web`, sajikan `dist/` di port 8090 (misalnya `python3 -m http.server 8090 -d dist`), lalu `node e2e/interact.js` atau `node e2e/smoke.js`. Screenshot masuk ke `e2e-shots/`.
 - `tools/audio/`: `sfx.py <folder>` menyintesis efek suara dan musik (butuh numpy dan ffmpeg). `tts.py lines.json <folder> <voice_id>` membuat narasi lewat ElevenLabs (butuh env `ELEVENLABS_API_KEY`).
 - `tools/make-icons.js`: menggambar ulang ikon dan splash dari Kiki di build web yang sedang disajikan.

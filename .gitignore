@@ -43,3 +43,6 @@ yarn-error.*
 
 # e2e screenshots
 e2e-shots/
+
+# research notes on the original app: kept out of the public repo
+replica/
