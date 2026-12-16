@@ -2,6 +2,8 @@
 
 24 mini-game untuk anak 2 tahun ke atas, dengan tokoh orisinal Kiki si anak ayam. Bisa jalan offline, tanpa iklan, tanpa akun. Data (favorit, pengaturan, timer) hanya disimpan di perangkat.
 
+**Main langsung di browser:** https://claude.ai/artifact/NXTn9eVpgMnQG5Gdkfmuqy (versi web; paling nyaman di tablet atau HP posisi landscape. Tombol "Simpan gambar" tidak berfungsi di sana.)
+
 ## Jalankan
 
 ```bash
