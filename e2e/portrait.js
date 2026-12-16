@@ -43,7 +43,8 @@ const audit = page => page.evaluate(() => {
       ok(`${w}x${h} ${name}: nothing overlaps`, overlap.length === 0, overlap.join(', '));
       await page.screenshot({ path: `${OUT}/pt-${w}x${h}-${name.replace(/ /g, '_')}.png` });
     };
-    const start = async () => { await page.goto(URL); await L('Tetap main tegak').click(); await L('Ayo main').waitFor(); };
+    const upright = async () => { if (h > w) await L('Tetap main tegak').click(); }; // landscape sizes work too
+    const start = async () => { await page.goto(URL); await upright(); await L('Ayo main').waitFor(); };
     const toGame = async title => {
       for (let p = 0; p < 8 && !(await L(title).count()); p++) { await L('Halaman berikutnya').click(); await page.waitForTimeout(150); }
       await L(title).click(); await L('Dengar petunjuk').waitFor(); await page.waitForTimeout(1000);
@@ -72,7 +73,7 @@ const audit = page => page.evaluate(() => {
       await page.locator('[aria-label="Kembali ke menu"]').last().click(); await L('Halaman berikutnya').waitFor();
     }
     await page.evaluate(() => localStorage.setItem('timer', JSON.stringify({ endsAt: Date.now() - 1000 })));
-    await page.goto(URL); await L('Tetap main tegak').click();
+    await page.goto(URL); await upright();
     await page.getByText('Waktunya istirahat!').waitFor();
     await check('time up');
     ok(`${w}x${h} page errors`, errors.length === 0, errors.slice(0, 3).join(' | '));
