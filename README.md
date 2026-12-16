@@ -2,7 +2,7 @@
 
 24 mini-game untuk anak 2 tahun ke atas, dengan tokoh orisinal Kiki si anak ayam. Bisa jalan offline, tanpa iklan, tanpa akun. Data (favorit, pengaturan, timer) hanya disimpan di perangkat.
 
-**Main langsung di browser:** https://fadhelgunawan87-byte.github.io/Dunia-Kiki/ (versi web; paling nyaman di tablet atau HP posisi landscape). Salinan lain: https://claude.ai/artifact/NXTn9eVpgMnQG5Gdkfmuqy (tombol "Simpan gambar" tidak berfungsi di sana).
+**Main langsung di browser:** https://fadhelgunawan87-byte.github.io/Dunia-Kiki/ (versi web; paling nyaman di tablet atau HP posisi landscape).
 
 **Kebijakan privasi:** https://fadhelgunawan87-byte.github.io/Dunia-Kiki/privasi.html (sumbernya `public/privasi.html`).
 
